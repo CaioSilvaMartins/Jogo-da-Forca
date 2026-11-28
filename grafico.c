@@ -8,10 +8,42 @@
 
 typedef enum { MENU, PREPARAR, SEGREDO, JOGAR, RESULTADO, RANKING, PERFIS, SELECIONAR, NOVO_PERFIL } Tela;
 typedef struct { char nome[256]; int pontos; } Jogador;
-static const Color fundo = {20, 23, 38, 255}, painel = {35, 39, 57, 255};
-static const Color roxo = {166, 148, 255, 255}, verde = {207, 247, 112, 255};
-static const Color texto = {240, 241, 248, 255}, suave = {174, 180, 199, 255};
+static const Color fundo = {21, 27, 44, 255}, painel = {36, 43, 65, 255};
+static const Color roxo = {147, 157, 205, 255}, verde = {201, 250, 112, 255};
+static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
 static const char *arquivo = "placar-forca.txt";
+static Font fonte;
+static int fonte_carregada;
+
+/* A fonte vem do sistema; o jogo nao distribui fontes proprietarias. */
+static void iniciar_fonte(void) {
+    int codigos[224], i;
+    const char *caminho = NULL;
+#ifdef _WIN32
+    char windows_fonte[512];
+    const char *windows = getenv("WINDIR");
+    if (windows && snprintf(windows_fonte, sizeof windows_fonte, "%s/Fonts/segoeui.ttf", windows) > 0 && FileExists(windows_fonte)) caminho = windows_fonte;
+#elif defined(__APPLE__)
+    if (FileExists("/System/Library/Fonts/Supplemental/Arial.ttf")) caminho = "/System/Library/Fonts/Supplemental/Arial.ttf";
+#else
+    if (FileExists("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) caminho = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    else if (FileExists("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf")) caminho = "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf";
+#endif
+    fonte = GetFontDefault();
+    for (i=0; i<224; i++) codigos[i]=i+32;
+    if (caminho) {
+        Font carregada=LoadFontEx(caminho, 48, codigos, 224);
+        if (IsFontValid(carregada)) { fonte=carregada; fonte_carregada=1; SetTextureFilter(fonte.texture,TEXTURE_FILTER_BILINEAR); }
+    }
+}
+static void texto_ui(const char *s, int x, int y, int tamanho, Color cor) {
+    DrawTextEx(fonte,s,(Vector2){(float)x,(float)y},(float)tamanho,0.35f,cor);
+}
+static int medir_ui(const char *s, int tamanho) {
+    return (int)MeasureTextEx(fonte,s,(float)tamanho,0.35f).x;
+}
+#define DrawText texto_ui
+#define MeasureText medir_ui
 
 static int botao(Rectangle r, const char *s, Color cor, Color tinta) {
     int hover = CheckCollisionPointRec(GetMousePosition(), r);
@@ -91,20 +123,22 @@ int main(void) {
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
     int i;
-    SetConfigFlags(FLAG_VSYNC_HINT); InitWindow(960, 680, "Jogo da Forca"); SetTargetFPS(60);
+    SetConfigFlags(FLAG_VSYNC_HINT); InitWindow(960, 680, "Jogo da Forca"); iniciar_fonte(); SetTargetFPS(60);
     while(!WindowShouldClose()) {
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
         BeginDrawing(); ClearBackground(fundo);
         DrawText("JOGO DA FORCA", 40, 24, 24, verde);
         DrawText("DUAS PESSOAS  /  UMA PALAVRA", 650, 30, 14, suave);
+        DrawLineEx((Vector2){40,65},(Vector2){920,65},1,(Color){65,73,96,255});
         if(tela==MENU) {
             DrawText("Uma letra de", 70, 135, 48, texto); DrawText("cada vez.", 70, 190, 48, verde);
             DrawText("Chame alguem e comece uma rodada.", 72, 267, 20, suave);
             if(botao((Rectangle){70,330,240,52},"Jogar",verde,fundo)) tela=PREPARAR;
             if(botao((Rectangle){70,397,240,52},"Ver ranking",painel,texto)) tela=RANKING;
             if(botao((Rectangle){70,464,240,52},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); pagina=0; mensagem[0]=0; tela=PERFIS; }
-            if(botao((Rectangle){70,531,240,52},"Sair",painel,texto)) { EndDrawing(); CloseWindow(); return 0; }
-            BeginMode2D((Camera2D){.offset={460,25},.zoom=1}); forca(6,6); EndMode2D();
+            if(botao((Rectangle){70,531,240,52},"Sair",painel,texto)) { EndDrawing(); if(fonte_carregada) UnloadFont(fonte); CloseWindow(); return 0; }
+            DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
+            BeginMode2D((Camera2D){.offset={520,65},.zoom=1}); forca(6,6); EndMode2D();
         } else if(tela==PREPARAR) {
             Rectangle caixas[]={{80,147,360,48},{500,147,360,48}};
             DrawText("Escolha os jogadores", 60, 74, 34, texto);
@@ -148,6 +182,9 @@ int main(void) {
         } else if(tela==JOGAR || tela==RESULTADO) {
             int letra=0; char exibida[256]; size_t p=0,k=0, pos=0;
             const char *mostrar = tela==RESULTADO ? jogo.palavra : jogo.revelada;
+            DrawRectangleRounded((Rectangle){40,80,300,465},.06f,8,painel);
+            DrawRectangleRounded((Rectangle){360,80,560,485},.04f,8,(Color){27,34,51,255});
+            DrawText("RODADA ATUAL",72,98,15,suave);
             DrawText(TextFormat("%s adivinha",nomes[adiv]),390,85,26,texto);
             DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
             DrawText(TextFormat("%s %d  x  %d %s",nomes[0],pontos[0],pontos[1],nomes[1]),390,155,19,roxo);
@@ -155,7 +192,7 @@ int main(void) {
             while(mostrar[p] && k+4<sizeof exibida) { unsigned char c=(unsigned char)mostrar[p++]; if(pos && pos%22==0) exibida[k++]='\n'; exibida[k++]=(char)c; if(c>=0xc0 && mostrar[p]) exibida[k++]=mostrar[p++]; exibida[k++]=' '; pos++; }
             exibida[k]=0;
             DrawText("PALAVRA",390,205,16,suave);
-            BeginScissorMode(385,230,550,105); DrawTextEx(GetFontDefault(),exibida,(Vector2){390,238},20,1,texto); EndScissorMode();
+            BeginScissorMode(385,230,530,105); DrawTextEx(fonte,exibida,(Vector2){390,238},20,1,texto); EndScissorMode();
             DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,305,19,verde);
             if(tela==JOGAR) {
                 for(i=0;i<26;i++) { Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43}; char s[2]={(char)('A'+i),0}; if(botao(r,s,jogo.tentadas[i]?painel:roxo,jogo.tentadas[i]?suave:fundo)) letra='a'+i; }
@@ -207,6 +244,7 @@ int main(void) {
         }
         EndDrawing();
     }
+    if(fonte_carregada) UnloadFont(fonte);
     CloseWindow(); return 0;
 }
 
