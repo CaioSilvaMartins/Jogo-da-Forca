@@ -138,7 +138,7 @@ int main(void) {
             if(botao((Rectangle){70,464,240,52},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){70,531,240,52},"Sair",painel,texto)) { EndDrawing(); if(fonte_carregada) UnloadFont(fonte); CloseWindow(); return 0; }
             DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
-            BeginMode2D((Camera2D){.offset={520,65},.zoom=1}); forca(6,6); EndMode2D();
+            BeginMode2D((Camera2D){.offset={460,65},.zoom=1}); forca(6,6); EndMode2D();
         } else if(tela==PREPARAR) {
             Rectangle caixas[]={{80,147,360,48},{500,147,360,48}};
             DrawText("Escolha os jogadores", 60, 74, 34, texto);
