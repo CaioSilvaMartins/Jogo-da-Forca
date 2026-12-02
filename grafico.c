@@ -17,6 +17,15 @@ static const char *arquivo = "placar-forca.txt";
 static Font fonte;
 static int fonte_carregada;
 
+/* Rejeita valores excedentes para manter a mesma chance para cada indice. */
+static size_t indice_sorteado(size_t quantidade) {
+    unsigned long alcance=(unsigned long)RAND_MAX+1UL, limite, valor;
+    if(!quantidade || quantidade>alcance) return quantidade;
+    limite=alcance-(alcance%(unsigned long)quantidade);
+    do { valor=(unsigned long)rand(); } while(valor>=limite);
+    return (size_t)(valor%(unsigned long)quantidade);
+}
+
 /* A fonte vem do sistema; o jogo nao distribui fontes proprietarias. */
 static void iniciar_fonte(void) {
     int codigos[224], i;
@@ -147,15 +156,16 @@ int main(void) {
             DrawText("Prepare seu desafio",60,74,34,texto);
             DrawText("Seu perfil",80,123,17,suave);
             if(botao((Rectangle){80,147,360,48},nomes[0][0]?apelidos_nome(&apelidos,nomes[0]):"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
-            DrawText("Escolha uma categoria",80,235,20,suave);
+            DrawText("Escolha uma categoria (quantidade de palavras)",80,215,20,suave);
+            if(botao((Rectangle){80,245,230,48},TextFormat("Geral (%zu)",categorias_quantidade_total()),categoria==CATEGORIAS_TOTAL?roxo:painel,texto)) categoria=CATEGORIAS_TOTAL;
             for(i=0;i<CATEGORIAS_TOTAL;i++) {
-                Rectangle r={80.0f+(float)(i%3)*245,270.0f+(float)(i/3)*55,230,48};
-                if(botao(r,categoria_nome(i),categoria==i?roxo:painel,texto)) categoria=i;
+                Rectangle r={80.0f+(float)(i%3)*245,300.0f+(float)(i/3)*55,230,48};
+                if(botao(r,TextFormat("%s (%zu)",categoria_nome(i),categoria_quantidade(i)),categoria==i?roxo:painel,texto)) categoria=i;
             }
-            DrawText("Dificuldade",80,380,20,suave);
-            if(botao((Rectangle){80,405,230,48},"Facil: 6 erros",limite==6?roxo:painel,texto)) limite=6;
-            if(botao((Rectangle){325,405,230,48},"Normal: 4 erros",limite==4?roxo:painel,texto)) limite=4;
-            if(botao((Rectangle){570,405,230,48},"Dificil: 3 erros",limite==3?roxo:painel,texto)) limite=3;
+            DrawText("Dificuldade",80,410,20,suave);
+            if(botao((Rectangle){80,435,230,48},"Facil: 6 erros",limite==6?roxo:painel,texto)) limite=6;
+            if(botao((Rectangle){325,435,230,48},"Normal: 4 erros",limite==4?roxo:painel,texto)) limite=4;
+            if(botao((Rectangle){570,435,230,48},"Dificil: 3 erros",limite==3?roxo:painel,texto)) limite=3;
             DrawText(mensagem,80,505,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { tela=MODO; mensagem[0]=0; }
             if(botao((Rectangle){600,550,260,48},"Iniciar desafio",verde,fundo)) {
@@ -163,10 +173,12 @@ int main(void) {
                 else if(categoria<0) snprintf(mensagem,sizeof mensagem,"Escolha uma categoria.");
                 else if(!limite) snprintf(mensagem,sizeof mensagem,"Escolha a dificuldade.");
                 else {
-                    size_t quantidade=categoria_quantidade(categoria);
-                    const char *palavra=categoria_palavra(categoria,(size_t)rand()%quantidade);
+                    int categoria_sorteada=categoria;
+                    size_t quantidade=categoria==CATEGORIAS_TOTAL?categorias_quantidade_total():categoria_quantidade(categoria);
+                    size_t indice=indice_sorteado(quantidade);
+                    const char *palavra=categoria==CATEGORIAS_TOTAL?categorias_palavra_por_indice(indice,&categoria_sorteada):categoria_palavra(categoria,indice);
                     if(!palavra || !jogo_iniciar(&jogo,palavra,limite)) snprintf(mensagem,sizeof mensagem,"Nao foi possivel iniciar a rodada.");
-                    else { snprintf(tema,sizeof tema,"%s",categoria_nome(categoria)); adiv=0; mensagem[0]=0; tela=JOGAR; }
+                    else { snprintf(tema,sizeof tema,"%s",categoria_nome(categoria_sorteada)); adiv=0; mensagem[0]=0; tela=JOGAR; }
                 }
             }
         } else if(tela==PREPARAR) {

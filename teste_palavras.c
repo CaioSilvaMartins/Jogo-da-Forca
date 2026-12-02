@@ -5,7 +5,7 @@
 
 int main(void) {
     int categoria, letra;
-    size_t i;
+    size_t i, indice_geral=0;
     Jogo jogo;
     static const char *const esperados[] = {
         "Acre", "Alagoas", "Amapá", "Amazonas", "Bahia", "Ceará", "Distrito Federal",
@@ -15,7 +15,8 @@ int main(void) {
         "Roraima", "Santa Catarina", "São Paulo", "Sergipe", "Tocantins"
     };
     assert(categoria_quantidade(1)==27);
-    assert(categoria_quantidade(3)==20 && categoria_quantidade(4)==20 && categoria_quantidade(5)==20);
+    assert(categoria_quantidade(0)==30 && categoria_quantidade(2)==30);
+    assert(categoria_quantidade(3)==30 && categoria_quantidade(4)==30 && categoria_quantidade(5)==30);
     for(i=0;i<27;i++) {
         size_t j, encontrados=0;
         for(j=0;j<categoria_quantidade(1);j++) if(!strcmp(categoria_palavra(1,j),esperados[i])) encontrados++;
@@ -28,6 +29,9 @@ int main(void) {
         assert(!categoria_palavra(categoria,categoria_quantidade(categoria)));
         for(i=0;i<categoria_quantidade(categoria);i++) {
             size_t j;
+            int categoria_encontrada=-1;
+            assert(categorias_palavra_por_indice(indice_geral++,&categoria_encontrada)==categoria_palavra(categoria,i));
+            assert(categoria_encontrada==categoria);
             for(j=i+1;j<categoria_quantidade(categoria);j++)
                 assert(strcmp(categoria_palavra(categoria,i),categoria_palavra(categoria,j)));
             assert(jogo_iniciar(&jogo,categoria_palavra(categoria,i),6));
@@ -42,5 +46,7 @@ int main(void) {
             assert(jogo_estado(&jogo)==VITORIA);
         }
     }
+    assert(indice_geral==categorias_quantidade_total());
+    { int invalida=0; assert(!categorias_palavra_por_indice(indice_geral,&invalida) && invalida==-1); }
     return 0;
 }

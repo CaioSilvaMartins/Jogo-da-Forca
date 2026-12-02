@@ -50,6 +50,8 @@ Para associar um perfil a um nome no placar, cadastre-o exatamente como aparece 
 
 Ao escolher **Jogar sozinho**, selecione um perfil, categoria e dificuldade. As categorias sao animais, alimentos, estados brasileiros (incluindo o Distrito Federal), profissoes, esportes e objetos. O computador sorteia uma palavra entre as opcoes da categoria. Partidas solo nao alteram o placar, mesmo em caso de vitoria. A lista fica em `palavras.c`; o modo solo esta disponivel na interface grafica.
 
+Na categoria **Geral**, o sorteio inclui as palavras de todas as categorias, com a mesma chance para cada palavra. Durante a partida, o tema indica a categoria sorteada.
+
 O historico detalhado fica em `historico-forca.txt` na pasta de execucao e e acessivel pelo menu principal. Ele registra partidas solo e em dupla concluidas; palavras secretas nao sao gravadas. O placar e o historico sao arquivos separados: se um nao puder ser salvo, o jogo exibe um aviso. Mantenha o historico junto dos arquivos de perfis, apelidos e placar.
 
 Em **Perfis**, selecione um perfil e abra **Estatisticas** para consultar pontos, partidas, vitorias, derrotas, aproveitamento e quantidade de partidas solo e em dupla. Em dupla, a partida conta para ambos os jogadores. Os pontos sao obtidos do placar; as demais estatisticas sao calculadas a partir do historico detalhado. Renomear o perfil preserva suas estatisticas.
