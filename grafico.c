@@ -96,18 +96,49 @@ static void ranking(const Apelidos *apelidos) {
     free(lista);
 }
 
-static void forca(int erros, int max) {
+static Color cor_etapa(int etapa, int etapa_anterior, float restante) {
+    Color cor=verde;
+    if(etapa>etapa_anterior && restante>0.0f)
+        cor.a=(unsigned char)(255.0f*(1.0f-restante/0.25f));
+    return cor;
+}
+static void forca(int erros, int max, int etapa_anterior, float restante) {
     int etapa=erros*6/max;
     DrawLineEx((Vector2){95,390},(Vector2){310,390},7,roxo);
     DrawLineEx((Vector2){140,390},(Vector2){140,135},7,roxo);
     DrawLineEx((Vector2){140,135},(Vector2){255,135},7,roxo);
     DrawLineEx((Vector2){255,135},(Vector2){255,162},7,roxo);
-    if(etapa>=1) DrawCircleLines(255,185,23,verde);
-    if(etapa>=2) DrawLineEx((Vector2){255,208},(Vector2){255,282},5,verde);
-    if(etapa>=3) DrawLineEx((Vector2){255,225},(Vector2){220,252},5,verde);
-    if(etapa>=4) DrawLineEx((Vector2){255,225},(Vector2){290,252},5,verde);
-    if(etapa>=5) DrawLineEx((Vector2){255,282},(Vector2){225,325},5,verde);
-    if(etapa>=6) DrawLineEx((Vector2){255,282},(Vector2){285,325},5,verde);
+    if(etapa>=1) DrawCircleLines(255,185,23,cor_etapa(1,etapa_anterior,restante));
+    if(etapa>=2) DrawLineEx((Vector2){255,208},(Vector2){255,282},5,cor_etapa(2,etapa_anterior,restante));
+    if(etapa>=3) DrawLineEx((Vector2){255,225},(Vector2){220,252},5,cor_etapa(3,etapa_anterior,restante));
+    if(etapa>=4) DrawLineEx((Vector2){255,225},(Vector2){290,252},5,cor_etapa(4,etapa_anterior,restante));
+    if(etapa>=5) DrawLineEx((Vector2){255,282},(Vector2){225,325},5,cor_etapa(5,etapa_anterior,restante));
+    if(etapa>=6) DrawLineEx((Vector2){255,282},(Vector2){285,325},5,cor_etapa(6,etapa_anterior,restante));
+}
+
+static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_letra, float restante) {
+    size_t p=0, pos=0; float x=390.0f, y=238.0f;
+    float espaco=MeasureTextEx(fonte," ",20,1).x+1.0f;
+    BeginScissorMode(385,230,530,105);
+    while(mostrar[p] && pos<MAX_LETRAS) {
+        char letra[5]={0}; unsigned char c=(unsigned char)mostrar[p];
+        size_t n=c<0x80?1:c<0xe0?2:c<0xf0?3:4;
+        Color cor=texto; float deslocamento=0.0f;
+        size_t j;
+        for(j=0;j<n && mostrar[p];j++) letra[j]=mostrar[p++];
+        if(pos && pos%22==0) { x=390.0f; y+=24.0f; }
+        if(restante>0.0f && jogo->bases[pos]==ultima_letra) {
+            float t=restante/0.25f;
+            cor.r=(unsigned char)(texto.r+(verde.r-texto.r)*t);
+            cor.g=(unsigned char)(texto.g+(verde.g-texto.g)*t);
+            cor.b=(unsigned char)(texto.b+(verde.b-texto.b)*t);
+            deslocamento=4.0f*t;
+        }
+        DrawTextEx(fonte,letra,(Vector2){x,y+deslocamento},20,1,cor);
+        x+=MeasureTextEx(fonte,letra,20,1).x+espaco;
+        pos++;
+    }
+    EndScissorMode();
 }
 
 int main(void) {
@@ -125,6 +156,8 @@ int main(void) {
     HistoricoEstatisticas estatisticas={0};
     int estatisticas_ok=1, pontos_perfil=0, pontos_perfil_ok=1;
     float transicao_restante=0.0f;
+    float animacao_letra=0.0f, animacao_boneco=0.0f;
+    int etapa_anterior=0; char ultima_letra=0;
     char *campos[]={tema,segredo};
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
@@ -147,7 +180,7 @@ int main(void) {
             if(botao((Rectangle){70,484,240,48},"Historico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
             if(botao((Rectangle){70,542,240,48},"Sair",painel,texto)) { free(historico); EndDrawing(); if(fonte_carregada) UnloadFont(fonte); CloseWindow(); return 0; }
             DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
-            BeginMode2D((Camera2D){.offset={460,65},.zoom=1}); forca(6,6); EndMode2D();
+            BeginMode2D((Camera2D){.offset={460,65},.zoom=1}); forca(6,6,6,0.0f); EndMode2D();
         } else if(tela==MODO) {
             DrawText("Como voce quer jogar?",60,90,34,texto);
             DrawText("Escolha o modo para comecar a rodada.",80,150,20,suave);
@@ -225,7 +258,7 @@ int main(void) {
                 else { if(!placar_ler(arquivo,nomes[0],&pontos[0]) || !placar_ler(arquivo,nomes[1],&pontos[1])) snprintf(mensagem,sizeof mensagem,"Nao foi possivel ler o placar."); else mensagem[0]=0; memset(segredo,0,sizeof segredo); tela=JOGAR; }
             }
         } else if(tela==JOGAR || tela==RESULTADO) {
-            int letra=0; char exibida[256]; size_t p=0,k=0, pos=0;
+            int letra=0;
             const char *mostrar = tela==RESULTADO ? jogo.palavra : jogo.revelada;
             DrawRectangleRounded((Rectangle){40,80,300,465},.06f,8,painel);
             DrawRectangleRounded((Rectangle){360,80,560,485},.04f,8,(Color){27,34,51,255});
@@ -234,16 +267,20 @@ int main(void) {
             DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
             if(modo_solo) DrawText("Modo solo - nao soma pontos",390,155,19,roxo);
             else DrawText(TextFormat("%s %d  x  %d %s",apelidos_nome(&apelidos,nomes[0]),pontos[0],pontos[1],apelidos_nome(&apelidos,nomes[1])),390,155,19,roxo);
-            forca(jogo.erros,jogo.max_erros);
-            while(mostrar[p] && k+4<sizeof exibida) { unsigned char c=(unsigned char)mostrar[p++]; if(pos && pos%22==0) exibida[k++]='\n'; exibida[k++]=(char)c; if(c>=0xc0 && mostrar[p]) exibida[k++]=mostrar[p++]; exibida[k++]=' '; pos++; }
-            exibida[k]=0;
+            forca(jogo.erros,jogo.max_erros,etapa_anterior,animacao_boneco);
             DrawText("PALAVRA",390,205,16,suave);
-            BeginScissorMode(385,230,530,105); DrawTextEx(fonte,exibida,(Vector2){390,238},20,1,texto); EndScissorMode();
+            desenhar_palavra(&jogo,mostrar,ultima_letra,animacao_letra);
             DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,305,19,verde);
             if(tela==JOGAR) {
                 for(i=0;i<26;i++) { Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43}; char s[2]={(char)('A'+i),0}; if(botao(r,s,jogo.tentadas[i]?painel:roxo,jogo.tentadas[i]?suave:fundo)) letra='a'+i; }
                 while((cp=GetCharPressed())>0) { if(cp>='A' && cp<='Z') letra=cp; else if(cp>='a' && cp<='z') letra=cp; }
-                if(letra) { ResultadoTentativa r=jogo_tentar(&jogo,(char)letra); if(r==REPETIDA) snprintf(mensagem,sizeof mensagem,"Letra ja tentada."); else mensagem[0]=0; }
+                if(letra) {
+                    int erros_antes=jogo.erros;
+                    ResultadoTentativa r=jogo_tentar(&jogo,(char)letra);
+                    if(r==REPETIDA) snprintf(mensagem,sizeof mensagem,"Letra ja tentada."); else mensagem[0]=0;
+                    if(r==ACERTOU) { ultima_letra=(char)(letra>='A' && letra<='Z'?letra+('a'-'A'):letra); animacao_letra=0.25f; }
+                    if(r==ERROU) { etapa_anterior=erros_antes*6/jogo.max_erros; animacao_boneco=0.25f; }
+                }
                 DrawText(mensagem,390,525,18,suave);
                 if(jogo_estado(&jogo)!=EM_ANDAMENTO) {
                     HistoricoRegistro registro={0};
@@ -384,6 +421,9 @@ int main(void) {
                 } else snprintf(mensagem,sizeof mensagem,"Nao foi possivel excluir o perfil.");
             }
         }
+        if(tela!=tela_desenhada && tela==JOGAR) { animacao_letra=0.0f; animacao_boneco=0.0f; etapa_anterior=0; ultima_letra=0; }
+        if(animacao_letra>0.0f) { animacao_letra-=GetFrameTime(); if(animacao_letra<0.0f) animacao_letra=0.0f; }
+        if(animacao_boneco>0.0f) { animacao_boneco-=GetFrameTime(); if(animacao_boneco<0.0f) animacao_boneco=0.0f; }
         if(tela!=tela_desenhada) transicao_restante=0.20f;
         else if(transicao_restante>0.0f) {
             Color cobertura=fundo;
