@@ -15,6 +15,7 @@ int main(void) {
         "Roraima", "Santa Catarina", "São Paulo", "Sergipe", "Tocantins"
     };
     assert(categoria_quantidade(1)==27);
+    assert(categoria_quantidade(3)==20 && categoria_quantidade(4)==20 && categoria_quantidade(5)==20);
     for(i=0;i<27;i++) {
         size_t j, encontrados=0;
         for(j=0;j<categoria_quantidade(1);j++) if(!strcmp(categoria_palavra(1,j),esperados[i])) encontrados++;
@@ -26,6 +27,9 @@ int main(void) {
         assert(categoria_nome(categoria) && categoria_quantidade(categoria)>0);
         assert(!categoria_palavra(categoria,categoria_quantidade(categoria)));
         for(i=0;i<categoria_quantidade(categoria);i++) {
+            size_t j;
+            for(j=i+1;j<categoria_quantidade(categoria);j++)
+                assert(strcmp(categoria_palavra(categoria,i),categoria_palavra(categoria,j)));
             assert(jogo_iniciar(&jogo,categoria_palavra(categoria,i),6));
             for(letra='a';letra<='z' && jogo_estado(&jogo)==EM_ANDAMENTO;letra++) {
                 if(jogo.tentadas[letra-'a']==0 && jogo.erros<5) {
@@ -40,4 +44,3 @@ int main(void) {
     }
     return 0;
 }
-
