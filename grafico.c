@@ -8,7 +8,7 @@
 #include <string.h>
 #include <time.h>
 
-typedef enum { MENU, MODO, PREPARAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, PERFIS, SELECIONAR, NOVO_PERFIL } Tela;
+typedef enum { MENU, MODO, PREPARAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, PERFIS, SELECIONAR, NOVO_PERFIL, GERIR_PERFIL, RENOMEAR_PERFIL, CONFIRMAR_EXCLUSAO } Tela;
 typedef struct { char nome[256]; int pontos; } Jogador;
 static const Color fundo = {21, 27, 44, 255}, painel = {36, 43, 65, 255};
 static const Color roxo = {147, 157, 205, 255}, verde = {201, 250, 112, 255};
@@ -83,7 +83,7 @@ static int comparar(const void *a, const void *b) {
     if (x->pontos != y->pontos) return x->pontos < y->pontos ? 1 : -1;
     return strcmp(x->nome, y->nome);
 }
-static void ranking(void) {
+static void ranking(const Apelidos *apelidos) {
     FILE *f = fopen(arquivo, "r"); Jogador *lista=NULL; size_t total=0, i; char linha[256];
     DrawText("Ranking de vitorias - 10 primeiros", 58, 90, 30, texto);
     if (!f) { DrawText("Nenhum placar disponivel ainda.", 60, 155, 20, suave); return; }
@@ -97,7 +97,7 @@ static void ranking(void) {
     }
     fclose(f);
     if (!total) DrawText("Nenhuma vitoria registrada ainda.", 60, 155, 20, suave);
-    else { qsort(lista,total,sizeof *lista,comparar); for(i=0;i<total && i<10;i++) DrawText(TextFormat("%i.  %s   -   %i vitoria(s)",(int)i+1,lista[i].nome,lista[i].pontos), 65, 150+(int)i*32, 21, texto); }
+    else { qsort(lista,total,sizeof *lista,comparar); for(i=0;i<total && i<10;i++) DrawText(TextFormat("%i.  %s   -   %i vitoria(s)",(int)i+1,apelidos_nome(apelidos,lista[i].nome),lista[i].pontos), 65, 150+(int)i*32, 21, texto); }
     free(lista);
 }
 
@@ -118,9 +118,11 @@ static void forca(int erros, int max) {
 int main(void) {
     Tela tela=MENU, origem_perfil=PERFIS; Jogo jogo; int campo_ativo=0, adiv=-1, limite=0, pontos[2]={0,0}, salvo=1;
     char nomes[2][10]={{0}}, tema[30]={0}, segredo[TAM_PALAVRA]={0}, mensagem[160]={0};
-    char nome_novo[PERFIL_NOME]={0}; Perfis perfis={0};
+    char nome_novo[PERFIL_NOME]={0}, perfil_editado[PERFIL_NOME]={0}; Perfis perfis={0}; Apelidos apelidos={0};
     const char *arquivo_perfis="perfis-forca.txt";
+    const char *arquivo_apelidos="apelidos-forca.txt";
     int perfis_ok=perfis_carregar(&perfis,arquivo_perfis), selecao_jogador=0, pagina=0;
+    int apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos);
     int modo_solo=0, categoria=-1;
     char *campos[]={tema,segredo};
     const size_t caps[]={sizeof tema,sizeof segredo};
@@ -139,7 +141,7 @@ int main(void) {
             DrawText("Chame alguem e comece uma rodada.", 72, 267, 20, suave);
             if(botao((Rectangle){70,330,240,52},"Jogar",verde,fundo)) { mensagem[0]=0; tela=MODO; }
             if(botao((Rectangle){70,397,240,52},"Ver ranking",painel,texto)) tela=RANKING;
-            if(botao((Rectangle){70,464,240,52},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); pagina=0; mensagem[0]=0; tela=PERFIS; }
+            if(botao((Rectangle){70,464,240,52},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){70,531,240,52},"Sair",painel,texto)) { EndDrawing(); if(fonte_carregada) UnloadFont(fonte); CloseWindow(); return 0; }
             DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
             BeginMode2D((Camera2D){.offset={460,65},.zoom=1}); forca(6,6); EndMode2D();
@@ -152,7 +154,7 @@ int main(void) {
         } else if(tela==SOLO) {
             DrawText("Prepare seu desafio",60,74,34,texto);
             DrawText("Seu perfil",80,123,17,suave);
-            if(botao((Rectangle){80,147,360,48},nomes[0][0]?nomes[0]:"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
+            if(botao((Rectangle){80,147,360,48},nomes[0][0]?apelidos_nome(&apelidos,nomes[0]):"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
             DrawText("Escolha uma categoria",80,235,20,suave);
             if(botao((Rectangle){80,270,230,48},"Animais",categoria==0?roxo:painel,texto)) categoria=0;
             if(botao((Rectangle){325,270,230,48},"Estados e DF",categoria==1?roxo:painel,texto)) categoria=1;
@@ -178,11 +180,11 @@ int main(void) {
             Rectangle caixas[]={{80,147,360,48},{500,147,360,48}};
             DrawText("Escolha os jogadores", 60, 74, 34, texto);
             DrawText("Jogador 1",80,123,17,suave); DrawText("Jogador 2",500,123,17,suave);
-            if(botao(caixas[0],nomes[0][0]?nomes[0]:"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
-            if(botao(caixas[1],nomes[1][0]?nomes[1]:"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); selecao_jogador=1; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
+            if(botao(caixas[0],nomes[0][0]?apelidos_nome(&apelidos,nomes[0]):"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
+            if(botao(caixas[1],nomes[1][0]?apelidos_nome(&apelidos,nomes[1]):"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); selecao_jogador=1; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
             DrawText("Quem vai adivinhar?",80,235,20,suave);
-            if(botao((Rectangle){80,270,360,48},nomes[0][0]?nomes[0]:"Jogador 1",adiv==0?roxo:painel,texto) && nomes[0][0]) adiv=0;
-            if(botao((Rectangle){500,270,360,48},nomes[1][0]?nomes[1]:"Jogador 2",adiv==1?roxo:painel,texto) && nomes[1][0]) adiv=1;
+            if(botao((Rectangle){80,270,360,48},nomes[0][0]?apelidos_nome(&apelidos,nomes[0]):"Jogador 1",adiv==0?roxo:painel,texto) && nomes[0][0]) adiv=0;
+            if(botao((Rectangle){500,270,360,48},nomes[1][0]?apelidos_nome(&apelidos,nomes[1]):"Jogador 2",adiv==1?roxo:painel,texto) && nomes[1][0]) adiv=1;
             DrawText("Dificuldade",80,360,20,suave);
             if(botao((Rectangle){80,395,230,48},"Facil: 6 erros",limite==6?roxo:painel,texto)) limite=6;
             if(botao((Rectangle){325,395,230,48},"Normal: 4 erros",limite==4?roxo:painel,texto)) limite=4;
@@ -198,8 +200,8 @@ int main(void) {
         } else if(tela==SEGREDO) {
             Rectangle caixas[]={{80,220,780,52},{80,330,780,52}};
             DrawText("Defina a palavra",60,74,34,texto);
-            DrawText(TextFormat("%s, escolha o tema e a palavra.",nomes[1-adiv]),80,132,20,suave);
-            DrawText(TextFormat("%s deve desviar o olhar.",nomes[adiv]),80,160,18,suave);
+            DrawText(TextFormat("%s, escolha o tema e a palavra.",apelidos_nome(&apelidos,nomes[1-adiv])),80,132,20,suave);
+            DrawText(TextFormat("%s deve desviar o olhar.",apelidos_nome(&apelidos,nomes[adiv])),80,160,18,suave);
             if(click && CheckCollisionPointRec(GetMousePosition(),caixas[0])) campo_ativo=0;
             if(click && CheckCollisionPointRec(GetMousePosition(),caixas[1])) campo_ativo=1;
             campo(caixas[0],"Tema",tema,campo_ativo==0,0);
@@ -220,10 +222,10 @@ int main(void) {
             DrawRectangleRounded((Rectangle){40,80,300,465},.06f,8,painel);
             DrawRectangleRounded((Rectangle){360,80,560,485},.04f,8,(Color){27,34,51,255});
             DrawText("RODADA ATUAL",72,98,15,suave);
-            DrawText(TextFormat("%s adivinha",nomes[adiv]),390,85,26,texto);
+            DrawText(TextFormat("%s adivinha",apelidos_nome(&apelidos,nomes[adiv])),390,85,26,texto);
             DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
             if(modo_solo) DrawText("Modo solo - nao soma pontos",390,155,19,roxo);
-            else DrawText(TextFormat("%s %d  x  %d %s",nomes[0],pontos[0],pontos[1],nomes[1]),390,155,19,roxo);
+            else DrawText(TextFormat("%s %d  x  %d %s",apelidos_nome(&apelidos,nomes[0]),pontos[0],pontos[1],apelidos_nome(&apelidos,nomes[1])),390,155,19,roxo);
             forca(jogo.erros,jogo.max_erros);
             while(mostrar[p] && k+4<sizeof exibida) { unsigned char c=(unsigned char)mostrar[p++]; if(pos && pos%22==0) exibida[k++]='\n'; exibida[k++]=(char)c; if(c>=0xc0 && mostrar[p]) exibida[k++]=mostrar[p++]; exibida[k++]=' '; pos++; }
             exibida[k]=0;
@@ -238,9 +240,9 @@ int main(void) {
                 if(jogo_estado(&jogo)!=EM_ANDAMENTO) {
                     if(modo_solo) {
                         salvo=1;
-                        if(jogo_estado(&jogo)==VITORIA) snprintf(mensagem,sizeof mensagem,"%s venceu!",nomes[0]);
+                        if(jogo_estado(&jogo)==VITORIA) snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[0]));
                         else snprintf(mensagem,sizeof mensagem,"Nao foi dessa vez!");
-                    } else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; pontos[vencedor]++; salvo=placar_registrar(arquivo,nomes[vencedor]); snprintf(mensagem,sizeof mensagem,"%s venceu!",nomes[vencedor]); }
+                    } else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; pontos[vencedor]++; salvo=placar_registrar(arquivo,nomes[vencedor]); snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[vencedor])); }
                     tela=RESULTADO;
                 }
             } else {
@@ -250,17 +252,18 @@ int main(void) {
                 if(botao((Rectangle){390,455,230,48},"Proxima rodada",verde,fundo)) { tela=modo_solo?SOLO:PREPARAR; if(!modo_solo) adiv=1-adiv; tema[0]=0; campo_ativo=0; mensagem[0]=0; }
                 if(botao((Rectangle){635,455,200,48},"Menu inicial",painel,texto)) { tela=MENU; tema[0]=0; mensagem[0]=0; }
             }
-        } else if(tela==RANKING) { ranking(); if(botao((Rectangle){60,570,200,48},"Voltar",painel,texto)) tela=MENU;
+        } else if(tela==RANKING) { ranking(&apelidos); if(botao((Rectangle){60,570,200,48},"Voltar",painel,texto)) tela=MENU;
         } else if(tela==PERFIS || tela==SELECIONAR) {
             int inicio=pagina*8, fim=inicio+8;
             DrawText(tela==PERFIS?"Perfis cadastrados":TextFormat("Perfil do jogador %d",selecao_jogador+1),60,85,32,texto);
-            if(!perfis_ok) DrawText("Nao foi possivel ler os perfis salvos.",60,145,20,(Color){255,160,160,255});
+            if(!perfis_ok || !apelidos_ok) DrawText("Nao foi possivel ler os perfis salvos.",60,145,20,(Color){255,160,160,255});
             else if(!perfis.total) DrawText("Nenhum perfil cadastrado. Adicione um perfil.",60,145,20,suave);
             if(fim>perfis.total) fim=perfis.total;
             for(i=inicio;i<fim;i++) {
                 Rectangle r={60.0f+(float)((i-inicio)%2)*410,145.0f+(float)((i-inicio)/2)*72,380,52};
-                if(botao(r,perfis.nomes[i],painel,texto) && tela==SELECIONAR) {
-                    if(!modo_solo && !strcmp(nomes[1-selecao_jogador],perfis.nomes[i])) snprintf(mensagem,sizeof mensagem,"Escolha um perfil diferente para cada jogador.");
+                if(perfis_ok && apelidos_ok && botao(r,apelidos_nome(&apelidos,perfis.nomes[i]),painel,texto)) {
+                    if(tela==PERFIS) { strcpy(perfil_editado,perfis.nomes[i]); mensagem[0]=0; tela=GERIR_PERFIL; }
+                    else if(!modo_solo && !strcmp(nomes[1-selecao_jogador],perfis.nomes[i])) snprintf(mensagem,sizeof mensagem,"Escolha um perfil diferente para cada jogador.");
                     else { if(!modo_solo && strcmp(nomes[selecao_jogador],perfis.nomes[i])) adiv=-1; strcpy(nomes[selecao_jogador],perfis.nomes[i]); mensagem[0]=0; tela=modo_solo?SOLO:PREPARAR; }
                 }
             }
@@ -268,7 +271,7 @@ int main(void) {
             if(pagina>0 && botao((Rectangle){60,480,150,44},"Anterior",painel,texto)) pagina--;
             if(fim<perfis.total && botao((Rectangle){220,480,150,44},"Proxima",painel,texto)) pagina++;
             if(botao((Rectangle){60,565,190,48},"Voltar",painel,texto)) { tela=tela==PERFIS?MENU:(modo_solo?SOLO:PREPARAR); mensagem[0]=0; }
-            if(perfis_ok && botao((Rectangle){600,565,260,48},"Adicionar perfil",verde,fundo)) { origem_perfil=tela; tela=NOVO_PERFIL; nome_novo[0]=0; mensagem[0]=0; }
+            if(perfis_ok && apelidos_ok && botao((Rectangle){600,565,260,48},"Adicionar perfil",verde,fundo)) { origem_perfil=tela; tela=NOVO_PERFIL; nome_novo[0]=0; mensagem[0]=0; }
         } else if(tela==NOVO_PERFIL) {
             DrawText("Adicionar perfil",60,85,32,texto);
             DrawText("Escolha um nome unico, de ate 9 bytes.",80,152,19,suave);
@@ -278,12 +281,52 @@ int main(void) {
             DrawText(mensagem,80,315,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,390,190,48},"Cancelar",painel,texto)) { tela=origem_perfil; mensagem[0]=0; }
             if(botao((Rectangle){380,390,210,48},"Salvar perfil",verde,fundo)) {
-                PerfilResultado r=perfis_adicionar(&perfis,arquivo_perfis,nome_novo);
+                size_t n=strlen(nome_novo);
+                PerfilResultado r=(!n || nome_novo[0]==' ' || nome_novo[n-1]==' ') ? PERFIL_INVALIDO :
+                    (apelidos_disponivel(&perfis,&apelidos,nome_novo,nome_novo) ? perfis_adicionar(&perfis,arquivo_perfis,nome_novo) : PERFIL_DUPLICADO);
                 if(r==PERFIL_OK) { pagina=(perfis.total-1)/8; tela=origem_perfil; mensagem[0]=0; }
                 else if(r==PERFIL_DUPLICADO) snprintf(mensagem,sizeof mensagem,"Esse nome ja existe. Escolha outro.");
                 else if(r==PERFIL_INVALIDO) snprintf(mensagem,sizeof mensagem,"Use um nome valido, sem espacos nas pontas.");
                 else if(r==PERFIL_CHEIO) snprintf(mensagem,sizeof mensagem,"Limite de perfis atingido.");
                 else snprintf(mensagem,sizeof mensagem,"Nao foi possivel salvar os perfis.");
+            }
+        } else if(tela==GERIR_PERFIL) {
+            DrawText("Gerenciar perfil",60,85,32,texto);
+            DrawText(TextFormat("Perfil: %s",apelidos_nome(&apelidos,perfil_editado)),80,165,24,suave);
+            if(strcmp(apelidos_nome(&apelidos,perfil_editado),perfil_editado)) DrawText(TextFormat("Nome original do placar: %s",perfil_editado),80,200,17,suave);
+            DrawText(mensagem,80,230,18,(Color){255,160,160,255});
+            if(botao((Rectangle){80,300,260,48},"Renomear",verde,fundo)) { strcpy(nome_novo,apelidos_nome(&apelidos,perfil_editado)); mensagem[0]=0; tela=RENOMEAR_PERFIL; }
+            if(botao((Rectangle){360,300,260,48},"Excluir perfil",painel,texto)) { mensagem[0]=0; tela=CONFIRMAR_EXCLUSAO; }
+            if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { mensagem[0]=0; tela=PERFIS; }
+        } else if(tela==RENOMEAR_PERFIL) {
+            DrawText("Renomear perfil",60,85,32,texto);
+            DrawText("O historico de vitorias sera preservado.",80,150,19,suave);
+            campo((Rectangle){80,220,480,52},"Novo nome (ate 9 bytes)",nome_novo,1,0);
+            while((cp=GetCharPressed())>0) inserir(nome_novo,sizeof nome_novo,cp,9);
+            if(IsKeyPressed(KEY_BACKSPACE)) apagar(nome_novo);
+            DrawText(mensagem,80,315,18,(Color){255,160,160,255});
+            if(botao((Rectangle){80,390,190,48},"Cancelar",painel,texto)) { mensagem[0]=0; tela=GERIR_PERFIL; }
+            if(botao((Rectangle){380,390,210,48},"Salvar nome",verde,fundo)) {
+                PerfilResultado r=apelidos_renomear(&perfis,&apelidos,arquivo_apelidos,arquivo,perfil_editado,nome_novo);
+                if(r==PERFIL_OK) { mensagem[0]=0; tela=GERIR_PERFIL; }
+                else if(r==PERFIL_DUPLICADO) snprintf(mensagem,sizeof mensagem,"Nome em uso por outro perfil ou historico.");
+                else if(r==PERFIL_INVALIDO) snprintf(mensagem,sizeof mensagem,"Use um nome valido, sem espacos nas pontas.");
+                else snprintf(mensagem,sizeof mensagem,"Nao foi possivel salvar o novo nome.");
+            }
+        } else if(tela==CONFIRMAR_EXCLUSAO) {
+            DrawText("Excluir perfil?",60,85,32,texto);
+            DrawText(TextFormat("Remover %s da lista de perfis?",apelidos_nome(&apelidos,perfil_editado)),80,155,22,texto);
+            DrawText("O historico de vitorias sera mantido.",80,200,19,suave);
+            DrawText("Recriar o nome original recupera o historico.",80,230,19,suave);
+            DrawText(mensagem,80,300,18,(Color){255,160,160,255});
+            if(botao((Rectangle){80,390,190,48},"Cancelar",painel,texto)) { mensagem[0]=0; tela=GERIR_PERFIL; }
+            if(botao((Rectangle){380,390,220,48},"Excluir perfil",(Color){180,76,88,255},texto)) {
+                PerfilResultado r=perfis_remover(&perfis,arquivo_perfis,perfil_editado);
+                if(r==PERFIL_OK) {
+                    for(i=0;i<2;i++) if(!strcmp(nomes[i],perfil_editado)) { nomes[i][0]=0; adiv=-1; }
+                    if(pagina>0 && pagina*8>=perfis.total) pagina--;
+                    mensagem[0]=0; tela=PERFIS;
+                } else snprintf(mensagem,sizeof mensagem,"Nao foi possivel excluir o perfil.");
             }
         }
         EndDrawing();
