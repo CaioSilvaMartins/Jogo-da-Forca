@@ -58,10 +58,15 @@ int main(void) {
             else if (resultado == ERROU) puts("Letra incorreta!");
         }
         terminal_mostrar_jogo(&jogo, tema);
-        if (jogo_estado(&jogo) == VITORIA) { printf("\n*** %s venceu a rodada! ***\n", jogadores[adivinhador]); pontos[adivinhador]++; }
-        else { printf("\n*** %s venceu! A resposta era: %s ***\n", jogadores[1-adivinhador], jogo.palavra); pontos[1-adivinhador]++; }
-        if (!placar_registrar(arquivo, jogadores[jogo_estado(&jogo) == VITORIA ? adivinhador : 1-adivinhador]))
-            puts("Aviso: nao foi possivel salvar o resultado no placar.");
+        {
+            int vencedor=jogo_estado(&jogo)==VITORIA?adivinhador:1-adivinhador;
+            int ganho=jogo_pontos_por_dificuldade(limite);
+            if (jogo_estado(&jogo) == VITORIA) printf("\n*** %s venceu a rodada! ***\n", jogadores[vencedor]);
+            else printf("\n*** %s venceu! A resposta era: %s ***\n", jogadores[vencedor], jogo.palavra);
+            if (!placar_registrar_pontos(arquivo,jogadores[vencedor],ganho)) puts("Aviso: nao foi possivel salvar o resultado no placar.");
+            else pontos[vencedor]+=ganho;
+            printf("Pontos da rodada: %d\n",ganho);
+        }
         printf("PLACAR: %s %d x %d %s\n", jogadores[0], pontos[0], pontos[1], jogadores[1]);
         opcao = terminal_ler_opcao("Digite 1 para encerrar ou 2 para jogar novamente:");
         if (!opcao) return 0;

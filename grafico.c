@@ -9,7 +9,6 @@
 #include <time.h>
 
 typedef enum { MENU, MODO, PREPARAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, PERFIS, SELECIONAR, NOVO_PERFIL, GERIR_PERFIL, RENOMEAR_PERFIL, CONFIRMAR_EXCLUSAO } Tela;
-typedef struct { char nome[256]; int pontos; } Jogador;
 static const Color fundo = {21, 27, 44, 255}, painel = {36, 43, 65, 255};
 static const Color roxo = {147, 157, 205, 255}, verde = {201, 250, 112, 255};
 static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
@@ -78,26 +77,12 @@ static void apagar(char *s) {
     s[n] = 0;
 }
 
-static int comparar(const void *a, const void *b) {
-    const Jogador *x=a, *y=b;
-    if (x->pontos != y->pontos) return x->pontos < y->pontos ? 1 : -1;
-    return strcmp(x->nome, y->nome);
-}
 static void ranking(const Apelidos *apelidos) {
-    FILE *f = fopen(arquivo, "r"); Jogador *lista=NULL; size_t total=0, i; char linha[256];
-    DrawText("Ranking de vitorias - 10 primeiros", 58, 90, 30, texto);
-    if (!f) { DrawText("Nenhum placar disponivel ainda.", 60, 155, 20, suave); return; }
-    while (fgets(linha, sizeof linha, f)) {
-        size_t n=strlen(linha); Jogador *tmp;
-        if (!n || linha[n-1]!='\n') continue;
-        linha[--n]=0; if (!n) continue;
-        for (i=0; i<total && strcmp(lista[i].nome,linha); i++) {}
-        if(i==total) { tmp=realloc(lista,(total+1)*sizeof *lista); if(!tmp) break; lista=tmp; strcpy(lista[i].nome,linha);lista[i].pontos=0;total++; }
-        lista[i].pontos++;
-    }
-    fclose(f);
-    if (!total) DrawText("Nenhuma vitoria registrada ainda.", 60, 155, 20, suave);
-    else { qsort(lista,total,sizeof *lista,comparar); for(i=0;i<total && i<10;i++) DrawText(TextFormat("%i.  %s   -   %i vitoria(s)",(int)i+1,apelidos_nome(apelidos,lista[i].nome),lista[i].pontos), 65, 150+(int)i*32, 21, texto); }
+    PlacarEntrada *lista=NULL; size_t total=0, i;
+    DrawText("Ranking de pontos - 10 primeiros", 58, 90, 30, texto);
+    if (!placar_listar(arquivo,&lista,&total)) { DrawText("Nao foi possivel ler o placar.", 60, 155, 20, suave); return; }
+    if (!total) DrawText("Nenhum ponto registrado ainda.", 60, 155, 20, suave);
+    else { for(i=0;i<total && i<10;i++) DrawText(TextFormat("%i.  %s   -   %i ponto(s)",(int)i+1,apelidos_nome(apelidos,lista[i].nome),lista[i].pontos), 65, 150+(int)i*32, 21, texto); }
     free(lista);
 }
 
@@ -189,6 +174,7 @@ int main(void) {
             if(botao((Rectangle){80,395,230,48},"Facil: 6 erros",limite==6?roxo:painel,texto)) limite=6;
             if(botao((Rectangle){325,395,230,48},"Normal: 4 erros",limite==4?roxo:painel,texto)) limite=4;
             if(botao((Rectangle){570,395,230,48},"Dificil: 3 erros",limite==3?roxo:painel,texto)) limite=3;
+            DrawText("Pontos: Facil 1  |  Normal 3  |  Dificil 7",80,460,18,suave);
             DrawText(mensagem,80,505,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) {tela=MODO;mensagem[0]=0;}
             if(botao((Rectangle){600,550,260,48},"Continuar",verde,fundo)) {
@@ -242,12 +228,13 @@ int main(void) {
                         salvo=1;
                         if(jogo_estado(&jogo)==VITORIA) snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[0]));
                         else snprintf(mensagem,sizeof mensagem,"Nao foi dessa vez!");
-                    } else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; pontos[vencedor]++; salvo=placar_registrar(arquivo,nomes[vencedor]); snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[vencedor])); }
+                    } else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; int ganho=jogo_pontos_por_dificuldade(jogo.max_erros); salvo=placar_registrar_pontos(arquivo,nomes[vencedor],ganho); if(salvo) pontos[vencedor]+=ganho; snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[vencedor])); }
                     tela=RESULTADO;
                 }
             } else {
                 DrawText(mensagem,390,355,26,verde);
                 if(modo_solo) DrawText("Esta rodada nao altera o placar.",390,400,18,suave);
+                else if(salvo) DrawText(TextFormat("+%d ponto(s)",jogo_pontos_por_dificuldade(jogo.max_erros)),390,400,18,suave);
                 if(!salvo) DrawText("Nao foi possivel salvar o placar.",390,525,17,(Color){255,160,160,255});
                 if(botao((Rectangle){390,455,230,48},"Proxima rodada",verde,fundo)) { tela=modo_solo?SOLO:PREPARAR; if(!modo_solo) adiv=1-adiv; tema[0]=0; campo_ativo=0; mensagem[0]=0; }
                 if(botao((Rectangle){635,455,200,48},"Menu inicial",painel,texto)) { tela=MENU; tema[0]=0; mensagem[0]=0; }
@@ -300,7 +287,7 @@ int main(void) {
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { mensagem[0]=0; tela=PERFIS; }
         } else if(tela==RENOMEAR_PERFIL) {
             DrawText("Renomear perfil",60,85,32,texto);
-            DrawText("O historico de vitorias sera preservado.",80,150,19,suave);
+            DrawText("O historico de pontos sera preservado.",80,150,19,suave);
             campo((Rectangle){80,220,480,52},"Novo nome (ate 9 bytes)",nome_novo,1,0);
             while((cp=GetCharPressed())>0) inserir(nome_novo,sizeof nome_novo,cp,9);
             if(IsKeyPressed(KEY_BACKSPACE)) apagar(nome_novo);
@@ -316,7 +303,7 @@ int main(void) {
         } else if(tela==CONFIRMAR_EXCLUSAO) {
             DrawText("Excluir perfil?",60,85,32,texto);
             DrawText(TextFormat("Remover %s da lista de perfis?",apelidos_nome(&apelidos,perfil_editado)),80,155,22,texto);
-            DrawText("O historico de vitorias sera mantido.",80,200,19,suave);
+            DrawText("O historico de pontos sera mantido.",80,200,19,suave);
             DrawText("Recriar o nome original recupera o historico.",80,230,19,suave);
             DrawText(mensagem,80,300,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,390,190,48},"Cancelar",painel,texto)) { mensagem[0]=0; tela=GERIR_PERFIL; }

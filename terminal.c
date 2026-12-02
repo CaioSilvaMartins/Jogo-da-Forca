@@ -138,7 +138,7 @@ int terminal_ler_opcao(const char *pedido) {
 int terminal_ler_dificuldade(void) {
     char entrada[32];
     for (;;) {
-        puts("Dificuldade: 1. Facil (6 erros)  2. Normal (4 erros)  3. Dificil (3 erros)");
+        puts("Dificuldade: 1. Facil (6 erros, 1 ponto)  2. Normal (4 erros, 3 pontos)  3. Dificil (3 erros, 7 pontos)");
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (!strcmp(entrada, "1")) return 6;
         if (!strcmp(entrada, "2")) return 4;
@@ -150,7 +150,7 @@ int terminal_ler_dificuldade(void) {
 int terminal_ler_menu(void) {
     char entrada[32];
     for (;;) {
-        puts("\n1. Jogar  2. Ranking  3. Historico de vitorias  4. Sair");
+        puts("\n1. Jogar  2. Ranking  3. Historico de pontos  4. Sair");
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (strlen(entrada) == 1 && entrada[0] >= '1' && entrada[0] <= '4') return entrada[0] - '0';
         puts("Opcao invalida. Digite 1, 2, 3 ou 4.");

@@ -21,6 +21,7 @@ typedef enum { EM_ANDAMENTO, VITORIA, DERROTA } EstadoJogo;
 int jogo_iniciar(Jogo *jogo, const char *palavra, int max_erros);
 ResultadoTentativa jogo_tentar(Jogo *jogo, char letra);
 EstadoJogo jogo_estado(const Jogo *jogo);
+int jogo_pontos_por_dificuldade(int max_erros);
 
 #endif
 

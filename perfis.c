@@ -115,9 +115,11 @@ PerfilResultado apelidos_renomear(const Perfis *p, Apelidos *a, const char *cami
     if(!f && errno!=ENOENT) return PERFIL_ERRO;
     if(f) {
         while(fgets(linha,sizeof linha,f)) {
-            size_t n=strlen(linha);
+            size_t n=strlen(linha); char *sep;
             if(!n || linha[n-1]!='\n') { fclose(f); return PERFIL_ERRO; }
             linha[--n]=0;
+            sep=strrchr(linha,'\t');
+            if(sep && (!strcmp(sep+1,"1") || !strcmp(sep+1,"3") || !strcmp(sep+1,"7"))) *sep=0;
             if(igual(linha,nome) && strcmp(linha,id)) { fclose(f); return PERFIL_DUPLICADO; }
         }
         if(ferror(f)) { fclose(f); return PERFIL_ERRO; }

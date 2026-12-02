@@ -59,6 +59,13 @@ EstadoJogo jogo_estado(const Jogo *j) {
     return j->erros >= j->max_erros ? DERROTA : EM_ANDAMENTO;
 }
 
+int jogo_pontos_por_dificuldade(int max_erros) {
+    if (max_erros == 6) return 1;
+    if (max_erros == 4) return 3;
+    if (max_erros == 3) return 7;
+    return 0;
+}
+
 ResultadoTentativa jogo_tentar(Jogo *j, char letra) {
     if (jogo_estado(j) != EM_ANDAMENTO) return ENCERRADA;
     if (letra >= 'A' && letra <= 'Z') letra = (char)(letra + ('a' - 'A'));

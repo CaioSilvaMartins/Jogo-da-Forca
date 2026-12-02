@@ -1,6 +1,6 @@
 # Jogo da Forca
 
-Jogo de terminal para duas pessoas. Uma escolhe o tema e a palavra; a outra tenta adivinhar. Quem vence ganha um ponto. Os papeis se alternam a cada rodada.
+Jogo de terminal para duas pessoas. Uma escolhe o tema e a palavra; a outra tenta adivinhar. Quem vence soma pontos conforme a dificuldade: facil 1, normal 3 e dificil 7. Os papeis se alternam a cada rodada.
 
 ## Compilar e executar
 
@@ -18,8 +18,8 @@ No PowerShell, execute `.\forca.exe`. O compilador precisa estar no PATH. Para c
 - Informe os nomes (ate 9 caracteres), escolha quem adivinha primeiro e selecione a dificuldade em cada rodada: facil (6 erros), normal (4 erros) ou dificil (3 erros). Depois informe um tema (ate 29 caracteres).
 - A pessoa desafiante informa uma palavra ou frase de ate 60 caracteres, incluindo espacos. Acentos portugueses e cedilha sao aceitos; maiusculas e minusculas sao equivalentes. Para adivinhar, digite a letra sem acento: `a` revela tambem `á`, `â` e `ã`, por exemplo. Os espacos aparecem desde o inicio. Em Linux e macOS use um terminal UTF-8; no Windows o programa configura o console para UTF-8.
 - Ao digitar a palavra em um terminal, a entrada fica oculta, sem asteriscos. Em entradas redirecionadas, como testes por arquivo, a leitura funciona normalmente. Ao fim da rodada, a palavra e exibida no resultado.
-- Letras ja tentadas aparecem na tela. Repeticoes e entradas invalidas nao gastam tentativas. Cada vitoria e salva em `placar-forca.txt` na pasta em que o programa foi iniciado e carregada pelo nome na proxima partida. Use nomes diferentes e exatamente iguais aos das partidas anteriores. A pasta precisa permitir gravacao; se nao permitir, o jogo avisa.
-- No menu inicial, consulte o ranking por numero de vitorias ou o historico de vencedores em ordem de registro. Os resultados antigos continuam compativeis; o historico existente nao guarda datas nem adversarios.
+- Letras ja tentadas aparecem na tela. Repeticoes e entradas invalidas nao gastam tentativas. Os pontos de cada rodada sao salvos em `placar-forca.txt` na pasta em que o programa foi iniciado e carregados pelo nome na proxima partida. Use nomes diferentes e exatamente iguais aos das partidas anteriores. A pasta precisa permitir gravacao; se nao permitir, o jogo avisa.
+- No menu inicial, consulte o ranking por pontos ou o historico de pontos em ordem de registro. Cada registro antigo vale 1 ponto, pois a dificuldade das partidas anteriores nao foi salva. O historico existente nao guarda datas nem adversarios. Versoes anteriores do jogo nao leem o novo formato de pontos corretamente.
 
 ## Testar as regras
 
@@ -30,7 +30,7 @@ gcc -std=c99 -Wall -Wextra -pedantic jogo.c teste_jogo.c -o teste_jogo
 
 No Windows, execute `.\teste_jogo.exe`. O teste termina sem mensagem quando passa.
 
-`jogo.c` contem as regras; `terminal.c`, a entrada e exibicao; `placar.c`, o historico de vitorias; e `forca.c`, o fluxo das rodadas.
+`jogo.c` contem as regras; `terminal.c`, a entrada e exibicao; `placar.c`, o historico de pontos; e `forca.c`, o fluxo das rodadas.
 
 ## Interface grafica (Windows)
 
@@ -44,9 +44,9 @@ gcc -std=c99 -Wall -Wextra -pedantic -I "$ray\include" grafico.c jogo.c placar.c
 
 No menu Perfis, cadastre cada jogador uma vez. Na preparacao, selecione dois perfis diferentes; tambem e possivel cadastrar um perfil a partir da tela de selecao. Os nomes aceitam ate 9 bytes em UTF-8 (letras acentuadas ocupam mais de um byte), nao podem comecar ou terminar com espaco e nao podem ser duplicados, mesmo com diferenca entre letras maiusculas e minusculas ASCII. Os perfis ficam em `perfis-forca.txt` na pasta de execucao; a pasta precisa permitir gravacao. Eles nao exigem senha e nao impedem outra pessoa de seleciona-los. A interface usa uma fonte instalada no sistema (Segoe UI no Windows), com retorno a fonte padrao da raylib se ela nao estiver disponivel.
 
-Para gerenciar, abra **Perfis** e clique no perfil. O nome exibido pode ser alterado preservando as vitorias; nomes ja usados por outro perfil ou pelo historico sao recusados. O jogo guarda essa alteracao em `apelidos-forca.txt` e conserva o nome original como identificador no placar, que aparece na tela de gerenciamento. A versao de terminal continua utilizando o nome original. Para excluir um perfil, confirme na tela; o historico e preservado. Se o perfil for cadastrado novamente com o nome original, seu nome exibido e suas vitorias anteriores voltam a aparecer. Mantenha os arquivos de perfis, apelidos e placar juntos para conservar esses dados.
+Para gerenciar, abra **Perfis** e clique no perfil. O nome exibido pode ser alterado preservando os pontos; nomes ja usados por outro perfil ou pelo historico sao recusados. O jogo guarda essa alteracao em `apelidos-forca.txt` e conserva o nome original como identificador no placar, que aparece na tela de gerenciamento. A versao de terminal continua utilizando o nome original. Para excluir um perfil, confirme na tela; o historico e preservado. Se o perfil for cadastrado novamente com o nome original, seu nome exibido e seus pontos anteriores voltam a aparecer. Mantenha os arquivos de perfis, apelidos e placar juntos para conservar esses dados.
 
-Se ja tiver um placar, cadastre o nome exatamente como foi usado antes (inclusive maiusculas e acentos) para manter as vitorias correspondentes. Os arquivos antigos nao sao apagados nem importados automaticamente. Ao jogar, selecione os dois perfis, clique no jogador que vai adivinhar e escolha a dificuldade. Na tela seguinte, o outro jogador informa o tema e a palavra. Clique nos campos e use Tab para alternar entre tema e palavra. A palavra secreta fica oculta; na rodada use o teclado ou clique nas letras. O ranking mostra os dez jogadores com mais vitorias e usa o mesmo arquivo `placar-forca.txt` da versao de terminal, na pasta de execucao. A versao de terminal continua disponivel com o comando anterior e continua usando nomes digitados.
+Se ja tiver um placar, cadastre o nome exatamente como foi usado antes (inclusive maiusculas e acentos) para manter os pontos correspondentes. Os arquivos antigos nao sao apagados nem importados automaticamente. Ao jogar, selecione os dois perfis, clique no jogador que vai adivinhar e escolha a dificuldade. Na tela seguinte, o outro jogador informa o tema e a palavra. Clique nos campos e use Tab para alternar entre tema e palavra. A palavra secreta fica oculta; na rodada use o teclado ou clique nas letras. O ranking mostra os dez jogadores com mais pontos e usa o mesmo arquivo `placar-forca.txt` da versao de terminal, na pasta de execucao. A versao de terminal continua disponivel com o comando anterior e continua usando nomes digitados.
 
 Ao escolher **Jogar sozinho**, selecione um perfil, categoria e dificuldade. As categorias sao animais, alimentos e estados brasileiros (incluindo o Distrito Federal). O computador sorteia uma palavra entre as opcoes da categoria. Partidas solo nao alteram o placar, mesmo em caso de vitoria. As vitorias registradas anteriormente permanecem no historico, que nao identifica o modo de jogo. A lista fica em `palavras.c`; o modo solo esta disponivel na interface grafica.
 
