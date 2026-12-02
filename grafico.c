@@ -171,7 +171,6 @@ int main(void) {
                     size_t quantidade=categoria_quantidade(categoria);
                     const char *palavra=categoria_palavra(categoria,(size_t)rand()%quantidade);
                     if(!palavra || !jogo_iniciar(&jogo,palavra,limite)) snprintf(mensagem,sizeof mensagem,"Nao foi possivel iniciar a rodada.");
-                    else if(!placar_ler(arquivo,nomes[0],&pontos[0])) snprintf(mensagem,sizeof mensagem,"Nao foi possivel ler o placar.");
                     else { snprintf(tema,sizeof tema,"%s",categoria_nome(categoria)); adiv=0; mensagem[0]=0; tela=JOGAR; }
                 }
             }
@@ -223,7 +222,7 @@ int main(void) {
             DrawText("RODADA ATUAL",72,98,15,suave);
             DrawText(TextFormat("%s adivinha",nomes[adiv]),390,85,26,texto);
             DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
-            if(modo_solo) DrawText(TextFormat("%s  -  %d vitoria(s)",nomes[0],pontos[0]),390,155,19,roxo);
+            if(modo_solo) DrawText("Modo solo - nao soma pontos",390,155,19,roxo);
             else DrawText(TextFormat("%s %d  x  %d %s",nomes[0],pontos[0],pontos[1],nomes[1]),390,155,19,roxo);
             forca(jogo.erros,jogo.max_erros);
             while(mostrar[p] && k+4<sizeof exibida) { unsigned char c=(unsigned char)mostrar[p++]; if(pos && pos%22==0) exibida[k++]='\n'; exibida[k++]=(char)c; if(c>=0xc0 && mostrar[p]) exibida[k++]=mostrar[p++]; exibida[k++]=' '; pos++; }
@@ -237,12 +236,16 @@ int main(void) {
                 if(letra) { ResultadoTentativa r=jogo_tentar(&jogo,(char)letra); if(r==REPETIDA) snprintf(mensagem,sizeof mensagem,"Letra ja tentada."); else mensagem[0]=0; }
                 DrawText(mensagem,390,525,18,suave);
                 if(jogo_estado(&jogo)!=EM_ANDAMENTO) {
-                    if(modo_solo && jogo_estado(&jogo)==DERROTA) { salvo=1; snprintf(mensagem,sizeof mensagem,"Nao foi dessa vez!"); }
-                    else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; pontos[vencedor]++; salvo=placar_registrar(arquivo,nomes[vencedor]); snprintf(mensagem,sizeof mensagem,"%s venceu!",nomes[vencedor]); }
+                    if(modo_solo) {
+                        salvo=1;
+                        if(jogo_estado(&jogo)==VITORIA) snprintf(mensagem,sizeof mensagem,"%s venceu!",nomes[0]);
+                        else snprintf(mensagem,sizeof mensagem,"Nao foi dessa vez!");
+                    } else { int vencedor=jogo_estado(&jogo)==VITORIA?adiv:1-adiv; pontos[vencedor]++; salvo=placar_registrar(arquivo,nomes[vencedor]); snprintf(mensagem,sizeof mensagem,"%s venceu!",nomes[vencedor]); }
                     tela=RESULTADO;
                 }
             } else {
                 DrawText(mensagem,390,355,26,verde);
+                if(modo_solo) DrawText("Esta rodada nao altera o placar.",390,400,18,suave);
                 if(!salvo) DrawText("Nao foi possivel salvar o placar.",390,525,17,(Color){255,160,160,255});
                 if(botao((Rectangle){390,455,230,48},"Proxima rodada",verde,fundo)) { tela=modo_solo?SOLO:PREPARAR; if(!modo_solo) adiv=1-adiv; tema[0]=0; campo_ativo=0; mensagem[0]=0; }
                 if(botao((Rectangle){635,455,200,48},"Menu inicial",painel,texto)) { tela=MENU; tema[0]=0; mensagem[0]=0; }
