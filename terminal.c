@@ -150,7 +150,7 @@ int terminal_ler_dificuldade(void) {
 int terminal_ler_menu(void) {
     char entrada[32];
     for (;;) {
-        puts("\n1. Jogar  2. Ranking  3. Historico de pontos  4. Sair");
+        puts("\n1. Jogar  2. Ranking  3. Historico  4. Sair");
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (strlen(entrada) == 1 && entrada[0] >= '1' && entrada[0] <= '4') return entrada[0] - '0';
         puts("Opcao invalida. Digite 1, 2, 3 ou 4.");
@@ -198,4 +198,3 @@ void terminal_mostrar_jogo(const Jogo *jogo, const char *tema) {
     if (!alguma) printf("nenhuma");
     printf("\nErros restantes: %d\n", jogo->max_erros - jogo->erros);
 }
-

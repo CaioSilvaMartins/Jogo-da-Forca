@@ -6,6 +6,7 @@
 #include "jogo.h"
 #include "terminal.h"
 #include "placar.h"
+#include "historico.h"
 
 int main(void) {
     char jogadores[2][10], tema[30], palavra[TAM_PALAVRA];
@@ -19,8 +20,13 @@ int main(void) {
         opcao = terminal_ler_menu();
         if (!opcao || opcao == 4) return 0;
         if (opcao == 1) break;
-        if (!(opcao == 2 ? placar_mostrar_ranking(arquivo) : placar_mostrar_historico(arquivo)))
-            puts("Nao foi possivel ler o historico do placar.");
+        if(opcao==2) {
+            if(!placar_mostrar_ranking(arquivo)) puts("Nao foi possivel ler o placar.");
+        } else {
+            if(!historico_mostrar("historico-forca.txt")) puts("Nao foi possivel ler o historico detalhado.");
+            puts("\nRegistros do placar (incluem partidas anteriores e novas):");
+            if(!placar_mostrar_historico(arquivo)) puts("Nao foi possivel ler os registros do placar.");
+        }
     }
     if (!terminal_ler_texto("Nome do jogador 1 (ate 9 caracteres):", jogadores[0], sizeof jogadores[0]) ||
         !terminal_ler_texto("Nome do jogador 2 (ate 9 caracteres):", jogadores[1], sizeof jogadores[1])) return 0;
@@ -61,10 +67,17 @@ int main(void) {
         {
             int vencedor=jogo_estado(&jogo)==VITORIA?adivinhador:1-adivinhador;
             int ganho=jogo_pontos_por_dificuldade(limite);
+            int salvo;
+            HistoricoRegistro registro={0};
             if (jogo_estado(&jogo) == VITORIA) printf("\n*** %s venceu a rodada! ***\n", jogadores[vencedor]);
             else printf("\n*** %s venceu! A resposta era: %s ***\n", jogadores[vencedor], jogo.palavra);
-            if (!placar_registrar_pontos(arquivo,jogadores[vencedor],ganho)) puts("Aviso: nao foi possivel salvar o resultado no placar.");
+            salvo=placar_registrar_pontos(arquivo,jogadores[vencedor],ganho);
+            if (!salvo) puts("Aviso: nao foi possivel salvar o resultado no placar.");
             else pontos[vencedor]+=ganho;
+            registro.modo='D'; registro.resultado=jogo_estado(&jogo)==VITORIA?'V':'D';
+            registro.situacao=salvo?'P':'F'; registro.pontos=salvo?ganho:0; registro.erros_maximos=limite;
+            strcpy(registro.jogador,jogadores[adivinhador]); strcpy(registro.adversario,jogadores[1-adivinhador]); strcpy(registro.vencedor,jogadores[vencedor]);
+            if(!historico_agora(registro.data) || !historico_registrar("historico-forca.txt",&registro)) puts("Aviso: nao foi possivel salvar o historico detalhado.");
             printf("Pontos da rodada: %d\n",ganho);
         }
         printf("PLACAR: %s %d x %d %s\n", jogadores[0], pontos[0], pontos[1], jogadores[1]);
@@ -75,4 +88,3 @@ int main(void) {
     puts("Obrigado por jogar!");
     return 0;
 }
-

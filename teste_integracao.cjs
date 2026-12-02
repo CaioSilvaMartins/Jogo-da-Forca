@@ -16,9 +16,8 @@ try {
   r=run('1\nAna\nBia\n1\n1\ntema\ngato\nx\ny\nz\nw\nv\nu\n1\n');
   if(!r.includes('Erros restantes: 6') || !r.includes('Erros restantes: 0') || !r.includes('Bia venceu!'))throw Error('Falhou facil');
   r=run('2\n3\n4\n');
-  if(!r.includes('1. Bia - 11 ponto(s)') || !r.includes('2. Ana - 6 ponto(s)') || !r.includes('5. Bia - 1 ponto(s)'))throw Error('Falhou ranking ou historico');
+  if(!r.includes('1. Bia - 11 ponto(s)') || !r.includes('2. Ana - 6 ponto(s)') || !r.includes('5. Bia - 1 ponto(s)') || !r.includes('Dupla | Ana x Bia'))throw Error('Falhou ranking ou historico');
   r=run('1\nAna\nBia\n1\n2\nlugares\nparque nacional do jaú\np\na\nr\nq\nu\ne\nn\nc\ni\no\nl\nd\nj\n1\n');
   if(!r.includes('Ana venceu a rodada'))throw Error('Falhou frase longa');
   console.log('Frase acentuada e placar entre tres execucoes verificados.');
-} finally { const placar=path.join(dir,'placar-forca.txt'); if(fs.existsSync(placar))fs.unlinkSync(placar); fs.rmdirSync(dir); }
-
+} finally { for(const nome of ['placar-forca.txt','historico-forca.txt']) { const arquivo=path.join(dir,nome); if(fs.existsSync(arquivo))fs.unlinkSync(arquivo); } fs.rmdirSync(dir); }
