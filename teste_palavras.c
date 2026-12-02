@@ -1,11 +1,25 @@
 #include "palavras.h"
 #include "jogo.h"
 #include <assert.h>
+#include <string.h>
 
 int main(void) {
     int categoria, letra;
     size_t i;
     Jogo jogo;
+    static const char *const esperados[] = {
+        "Acre", "Alagoas", "Amapá", "Amazonas", "Bahia", "Ceará", "Distrito Federal",
+        "Espírito Santo", "Goiás", "Maranhão", "Mato Grosso", "Mato Grosso do Sul",
+        "Minas Gerais", "Pará", "Paraíba", "Paraná", "Pernambuco", "Piauí",
+        "Rio de Janeiro", "Rio Grande do Norte", "Rio Grande do Sul", "Rondônia",
+        "Roraima", "Santa Catarina", "São Paulo", "Sergipe", "Tocantins"
+    };
+    assert(categoria_quantidade(1)==27);
+    for(i=0;i<27;i++) {
+        size_t j, encontrados=0;
+        for(j=0;j<categoria_quantidade(1);j++) if(!strcmp(categoria_palavra(1,j),esperados[i])) encontrados++;
+        assert(encontrados==1);
+    }
     assert(!categoria_nome(-1) && !categoria_nome(CATEGORIAS_TOTAL));
     assert(categoria_quantidade(-1)==0 && !categoria_palavra(-1,0));
     for(categoria=0;categoria<CATEGORIAS_TOTAL;categoria++) {

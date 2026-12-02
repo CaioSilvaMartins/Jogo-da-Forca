@@ -155,7 +155,7 @@ int main(void) {
             if(botao((Rectangle){80,147,360,48},nomes[0][0]?nomes[0]:"Selecionar perfil",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); selecao_jogador=0; pagina=0; mensagem[0]=0; tela=SELECIONAR; }
             DrawText("Escolha uma categoria",80,235,20,suave);
             if(botao((Rectangle){80,270,230,48},"Animais",categoria==0?roxo:painel,texto)) categoria=0;
-            if(botao((Rectangle){325,270,230,48},"Lugares",categoria==1?roxo:painel,texto)) categoria=1;
+            if(botao((Rectangle){325,270,230,48},"Estados e DF",categoria==1?roxo:painel,texto)) categoria=1;
             if(botao((Rectangle){570,270,230,48},"Alimentos",categoria==2?roxo:painel,texto)) categoria=2;
             DrawText("Dificuldade",80,360,20,suave);
             if(botao((Rectangle){80,395,230,48},"Facil: 6 erros",limite==6?roxo:painel,texto)) limite=6;
