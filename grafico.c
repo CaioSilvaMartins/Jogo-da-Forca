@@ -124,6 +124,7 @@ int main(void) {
     size_t historico_total=0, historico_pagina=0;
     HistoricoEstatisticas estatisticas={0};
     int estatisticas_ok=1, pontos_perfil=0, pontos_perfil_ok=1;
+    float transicao_restante=0.0f;
     char *campos[]={tema,segredo};
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
@@ -131,6 +132,7 @@ int main(void) {
     srand((unsigned int)time(NULL));
     SetConfigFlags(FLAG_VSYNC_HINT); InitWindow(960, 680, "Jogo da Forca"); iniciar_fonte(); SetTargetFPS(60);
     while(!WindowShouldClose()) {
+        Tela tela_desenhada=tela;
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
         BeginDrawing(); ClearBackground(fundo);
         DrawText("JOGO DA FORCA", 40, 24, 24, verde);
@@ -381,6 +383,13 @@ int main(void) {
                     mensagem[0]=0; tela=PERFIS;
                 } else snprintf(mensagem,sizeof mensagem,"Nao foi possivel excluir o perfil.");
             }
+        }
+        if(tela!=tela_desenhada) transicao_restante=0.20f;
+        else if(transicao_restante>0.0f) {
+            Color cobertura=fundo;
+            cobertura.a=(unsigned char)(160.0f*transicao_restante/0.20f);
+            DrawRectangle(0,0,960,680,cobertura);
+            transicao_restante-=GetFrameTime();
         }
         EndDrawing();
     }
