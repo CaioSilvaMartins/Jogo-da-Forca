@@ -9,7 +9,7 @@
 #include <string.h>
 #include <time.h>
 
-typedef enum { MENU, MODO, PREPARAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, HISTORICO, PERFIS, SELECIONAR, NOVO_PERFIL, GERIR_PERFIL, RENOMEAR_PERFIL, CONFIRMAR_EXCLUSAO } Tela;
+typedef enum { MENU, MODO, PREPARAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, HISTORICO, PERFIS, SELECIONAR, NOVO_PERFIL, GERIR_PERFIL, ESTATISTICAS, RENOMEAR_PERFIL, CONFIRMAR_EXCLUSAO } Tela;
 static const Color fundo = {21, 27, 44, 255}, painel = {36, 43, 65, 255};
 static const Color roxo = {147, 157, 205, 255}, verde = {201, 250, 112, 255};
 static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
@@ -113,6 +113,8 @@ int main(void) {
     int historico_ok=1, historico_salvo=1;
     HistoricoRegistro *historico=NULL;
     size_t historico_total=0, historico_pagina=0;
+    HistoricoEstatisticas estatisticas={0};
+    int estatisticas_ok=1, pontos_perfil=0, pontos_perfil_ok=1;
     char *campos[]={tema,segredo};
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
@@ -258,7 +260,6 @@ int main(void) {
         } else if(tela==HISTORICO) {
             size_t inicio=historico_pagina*5, j;
             DrawText("Historico de partidas",60,85,32,texto);
-            DrawText("Detalhes disponiveis para partidas feitas nesta versao.",60,128,17,suave);
             if(!historico_ok) DrawText("Nao foi possivel ler o historico.",60,180,20,(Color){255,160,160,255});
             else if(!historico_total) DrawText("Nenhuma partida registrada ainda.",60,180,20,suave);
             else for(j=0;j<5 && inicio+j<historico_total;j++) {
@@ -314,7 +315,29 @@ int main(void) {
             DrawText(mensagem,80,230,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,300,260,48},"Renomear",verde,fundo)) { strcpy(nome_novo,apelidos_nome(&apelidos,perfil_editado)); mensagem[0]=0; tela=RENOMEAR_PERFIL; }
             if(botao((Rectangle){360,300,260,48},"Excluir perfil",painel,texto)) { mensagem[0]=0; tela=CONFIRMAR_EXCLUSAO; }
+            if(botao((Rectangle){80,370,260,48},"Estatisticas",painel,texto)) {
+                free(historico); historico=NULL; historico_total=0;
+                estatisticas_ok=historico_listar("historico-forca.txt",&historico,&historico_total);
+                if(estatisticas_ok) historico_estatisticas(historico,historico_total,perfil_editado,&estatisticas);
+                free(historico); historico=NULL; historico_total=0;
+                pontos_perfil_ok=placar_ler(arquivo,perfil_editado,&pontos_perfil);
+                tela=ESTATISTICAS;
+            }
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { mensagem[0]=0; tela=PERFIS; }
+        } else if(tela==ESTATISTICAS) {
+            DrawText("Estatisticas do perfil",60,85,32,texto);
+            DrawText(apelidos_nome(&apelidos,perfil_editado),80,145,26,verde);
+            if(pontos_perfil_ok) DrawText(TextFormat("Pontos no placar: %d",pontos_perfil),80,195,22,texto);
+            else DrawText("Nao foi possivel ler os pontos.",80,195,20,(Color){255,160,160,255});
+            if(!estatisticas_ok) DrawText("Nao foi possivel ler o historico.",80,255,20,(Color){255,160,160,255});
+            else {
+                DrawText(TextFormat("Partidas: %zu",estatisticas.partidas),80,250,22,texto);
+                DrawText(TextFormat("Vitorias: %zu     Derrotas: %zu",estatisticas.vitorias,estatisticas.derrotas),80,290,22,texto);
+                if(estatisticas.partidas) DrawText(TextFormat("Aproveitamento: %.0f%%",100.0*(double)estatisticas.vitorias/(double)estatisticas.partidas),80,330,22,texto);
+                else DrawText("Aproveitamento: sem partidas",80,330,22,texto);
+                DrawText(TextFormat("Solo: %zu     Em dupla: %zu",estatisticas.solo,estatisticas.dupla),80,370,22,texto);
+            }
+            if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) tela=GERIR_PERFIL;
         } else if(tela==RENOMEAR_PERFIL) {
             DrawText("Renomear perfil",60,85,32,texto);
             DrawText("O historico de pontos sera preservado.",80,150,19,suave);

@@ -14,9 +14,16 @@ typedef struct {
     int pontos;
 } HistoricoRegistro;
 
+typedef struct {
+    size_t partidas, vitorias, derrotas;
+    size_t solo, dupla;
+} HistoricoEstatisticas;
+
 int historico_agora(char data[20]);
 int historico_registrar(const char *arquivo, const HistoricoRegistro *registro);
 int historico_listar(const char *arquivo, HistoricoRegistro **registros, size_t *total);
 const char *historico_dificuldade(int erros_maximos);
 int historico_mostrar(const char *arquivo);
+void historico_estatisticas(const HistoricoRegistro *registros, size_t total,
+                            const char *perfil, HistoricoEstatisticas *estatisticas);
 #endif

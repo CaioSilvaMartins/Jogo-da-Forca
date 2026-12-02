@@ -5,7 +5,7 @@
 #include <string.h>
 
 int main(int argc, char **argv) {
-    HistoricoRegistro r={0}, *lista=NULL; size_t total; FILE *f;
+    HistoricoRegistro r={0}, *lista=NULL; HistoricoEstatisticas e; size_t total; FILE *f;
     assert(argc==2);
     assert(historico_listar(argv[1],&lista,&total) && total==0 && !lista);
     strcpy(r.data,"2026-12-02 14:30:00"); strcpy(r.jogador,"caio"); strcpy(r.adversario,"ste");
@@ -22,6 +22,12 @@ int main(int argc, char **argv) {
     assert(lista[1].modo=='S' && lista[1].resultado=='D' && !lista[1].vencedor[0]);
     assert(lista[2].resultado=='V' && !strcmp(lista[2].vencedor,"caio"));
     assert(lista[3].situacao=='F' && lista[3].pontos==0);
+    historico_estatisticas(lista,total,"caio",&e);
+    assert(e.partidas==4 && e.vitorias==2 && e.derrotas==2 && e.solo==2 && e.dupla==2);
+    historico_estatisticas(lista,total,"ste",&e);
+    assert(e.partidas==2 && e.vitorias==1 && e.derrotas==1 && e.solo==0 && e.dupla==2);
+    historico_estatisticas(lista,total,"outro",&e);
+    assert(e.partidas==0 && e.vitorias==0 && e.derrotas==0);
     free(lista); lista=NULL;
     f=fopen(argv[1],"a"); assert(f); assert(fputs("incompleto",f)>=0); assert(fclose(f)==0);
     assert(!historico_listar(argv[1],&lista,&total));

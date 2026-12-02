@@ -24,7 +24,7 @@ int main(void) {
             if(!placar_mostrar_ranking(arquivo)) puts("Nao foi possivel ler o placar.");
         } else {
             if(!historico_mostrar("historico-forca.txt")) puts("Nao foi possivel ler o historico detalhado.");
-            puts("\nRegistros do placar (incluem partidas anteriores e novas):");
+            puts("\nRegistros do placar:");
             if(!placar_mostrar_historico(arquivo)) puts("Nao foi possivel ler os registros do placar.");
         }
     }

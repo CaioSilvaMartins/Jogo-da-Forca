@@ -1,9 +1,24 @@
 #include "historico.h"
+#include <string.h>
+
+void historico_estatisticas(const HistoricoRegistro *registros, size_t total,
+                            const char *perfil, HistoricoEstatisticas *estatisticas) {
+    size_t i;
+    memset(estatisticas, 0, sizeof *estatisticas);
+    for (i = 0; i < total; i++) {
+        const HistoricoRegistro *r = &registros[i];
+        if (strcmp(r->jogador, perfil) &&
+            (r->modo != 'D' || strcmp(r->adversario, perfil))) continue;
+        estatisticas->partidas++;
+        if (r->modo == 'S') estatisticas->solo++; else estatisticas->dupla++;
+        if (!strcmp(r->vencedor, perfil)) estatisticas->vitorias++;
+        else estatisticas->derrotas++;
+    }
+}
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <time.h>
 
 const char *historico_dificuldade(int erros) {
