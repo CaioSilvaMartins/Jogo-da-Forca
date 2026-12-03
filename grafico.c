@@ -69,6 +69,16 @@ static int botao(Rectangle r, const char *s, Color cor, Color tinta) {
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
+static void desenhar_feedback(const char *mensagem, Color cor, float restante) {
+    float visibilidade=1.0f;
+    if(restante>2.25f) visibilidade=(2.5f-restante)/0.25f;
+    else if(restante<0.25f) visibilidade=restante/0.25f;
+    if(visibilidade<0.0f) visibilidade=0.0f;
+    if(visibilidade>1.0f) visibilidade=1.0f;
+    cor.a=(unsigned char)(255.0f*visibilidade);
+    DrawText(mensagem,390,532+(int)(10.0f*(1.0f-visibilidade)),18,cor);
+}
+
 static void campo(Rectangle r, const char *titulo, const char *valor, int ativo, int secreto) {
     DrawText(titulo, (int)r.x, (int)r.y - 24, 17, suave);
     DrawRectangleRounded(r, .18f, 6, (Color){27,30,44,255});
@@ -166,6 +176,8 @@ int main(void) {
     float transicao_restante=0.0f;
     float animacao_letra=0.0f, animacao_boneco=0.0f;
     int etapa_anterior=0; char ultima_letra=0;
+    char feedback[100]={0}; float tempo_feedback=0.0f;
+    Color cor_feedback=suave;
     char *campos[]={tema,segredo};
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
@@ -289,16 +301,29 @@ int main(void) {
             desenhar_palavra(&jogo,mostrar,ultima_letra,animacao_letra);
             DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,320,19,verde);
             if(tela==JOGAR) {
-                for(i=0;i<26;i++) { Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43}; char s[2]={(char)('A'+i),0}; if(botao(r,s,jogo.tentadas[i]?painel:roxo,jogo.tentadas[i]?suave:fundo)) letra='a'+i; }
+                for(i=0;i<26;i++) {
+                    Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43};
+                    char s[2]={(char)('A'+i),0};
+                    int tentada=jogo.tentadas[i], acertou=tentada && strchr(jogo.bases,'a'+i)!=NULL;
+                    Color cor=tentada?(acertou?(Color){72,130,89,255}:(Color){150,69,78,255}):roxo;
+                    if(botao(r,s,cor,tentada?texto:fundo)) letra='a'+i;
+                    if(tentada) DrawText(acertou?"+":"-",(int)r.x+36,(int)r.y+3,12,texto);
+                }
                 while((cp=GetCharPressed())>0) { if(cp>='A' && cp<='Z') letra=cp; else if(cp>='a' && cp<='z') letra=cp; }
                 if(letra) {
                     int erros_antes=jogo.erros;
                     ResultadoTentativa r=jogo_tentar(&jogo,(char)letra);
-                    if(r==REPETIDA) snprintf(mensagem,sizeof mensagem,"Letra ja tentada."); else mensagem[0]=0;
+                    char maiuscula=(char)(letra>='a' && letra<='z'?letra-('a'-'A'):letra);
+                    mensagem[0]=0;
+                    if(r==ACERTOU) { snprintf(feedback,sizeof feedback,"Boa! A letra %c aparece na palavra.",maiuscula); cor_feedback=verde; tempo_feedback=2.5f; }
+                    else if(r==ERROU) { snprintf(feedback,sizeof feedback,"A letra %c nao aparece na palavra.",maiuscula); cor_feedback=(Color){255,160,160,255}; tempo_feedback=2.5f; }
+                    else if(r==REPETIDA) { snprintf(feedback,sizeof feedback,"Voce ja tentou a letra %c.",maiuscula); cor_feedback=suave; tempo_feedback=2.5f; }
                     if(r==ACERTOU) { ultima_letra=(char)(letra>='A' && letra<='Z'?letra+('a'-'A'):letra); animacao_letra=0.25f; }
                     if(r==ERROU) { etapa_anterior=erros_antes*6/jogo.max_erros; animacao_boneco=0.25f; }
                 }
-                DrawText(mensagem,390,525,18,suave);
+                DrawText("+ Acerto    - Erro",390,508,14,suave);
+                if(tempo_feedback>0.0f) desenhar_feedback(feedback,cor_feedback,tempo_feedback);
+                else DrawText(mensagem,390,532,18,suave);
                 if(jogo_estado(&jogo)!=EM_ANDAMENTO) {
                     HistoricoRegistro registro={0};
                     int adivinhou=jogo_estado(&jogo)==VITORIA;
@@ -438,7 +463,8 @@ int main(void) {
                 } else snprintf(mensagem,sizeof mensagem,"Nao foi possivel excluir o perfil.");
             }
         }
-        if(tela!=tela_desenhada && tela==JOGAR) { animacao_letra=0.0f; animacao_boneco=0.0f; etapa_anterior=0; ultima_letra=0; }
+        if(tela!=tela_desenhada && tela==JOGAR) { animacao_letra=0.0f; animacao_boneco=0.0f; etapa_anterior=0; ultima_letra=0; tempo_feedback=0.0f; feedback[0]=0; }
+        if(tela==JOGAR && tempo_feedback>0.0f) { tempo_feedback-=GetFrameTime(); if(tempo_feedback<0.0f) tempo_feedback=0.0f; }
         if(animacao_letra>0.0f) { animacao_letra-=GetFrameTime(); if(animacao_letra<0.0f) animacao_letra=0.0f; }
         if(animacao_boneco>0.0f) { animacao_boneco-=GetFrameTime(); if(animacao_boneco<0.0f) animacao_boneco=0.0f; }
         if(tela!=tela_desenhada) transicao_restante=0.20f;
