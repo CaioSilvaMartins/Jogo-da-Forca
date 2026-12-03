@@ -16,6 +16,12 @@ static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
 static const char *arquivo = "placar-forca.txt";
 static Font fonte;
 static int fonte_carregada;
+static float escala_interface=1.0f, margem_x=0.0f, margem_y=0.0f;
+
+static Vector2 mouse_interface(void) {
+    Vector2 mouse=GetMousePosition();
+    return (Vector2){(mouse.x-margem_x)/escala_interface,(mouse.y-margem_y)/escala_interface};
+}
 
 /* Rejeita valores excedentes para manter a mesma chance para cada indice. */
 static size_t indice_sorteado(size_t quantidade) {
@@ -57,7 +63,7 @@ static int medir_ui(const char *s, int tamanho) {
 #define MeasureText medir_ui
 
 static int botao(Rectangle r, const char *s, Color cor, Color tinta) {
-    int hover = CheckCollisionPointRec(GetMousePosition(), r);
+    int hover = CheckCollisionPointRec(mouse_interface(), r);
     DrawRectangleRounded(r, .23f, 8, hover ? ColorBrightness(cor, .12f) : cor);
     DrawText(s, (int)(r.x + (r.width - MeasureText(s, 19))/2), (int)(r.y + (r.height - 19)/2), 19, tinta);
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
@@ -117,8 +123,7 @@ static void forca(int erros, int max, int etapa_anterior, float restante) {
 }
 
 static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_letra, float restante) {
-    size_t p=0, pos=0; float x=390.0f, y=238.0f;
-    float espaco=MeasureTextEx(fonte," ",20,1).x+1.0f;
+    size_t p=0, pos=0;
     BeginScissorMode(385,230,530,105);
     while(mostrar[p] && pos<MAX_LETRAS) {
         char letra[5]={0}; unsigned char c=(unsigned char)mostrar[p];
@@ -126,7 +131,6 @@ static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_
         Color cor=texto; float deslocamento=0.0f;
         size_t j;
         for(j=0;j<n && mostrar[p];j++) letra[j]=mostrar[p++];
-        if(pos && pos%22==0) { x=390.0f; y+=24.0f; }
         if(restante>0.0f && jogo->bases[pos]==ultima_letra) {
             float t=restante/0.25f;
             cor.r=(unsigned char)(texto.r+(verde.r-texto.r)*t);
@@ -134,8 +138,12 @@ static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_
             cor.b=(unsigned char)(texto.b+(verde.b-texto.b)*t);
             deslocamento=4.0f*t;
         }
-        DrawTextEx(fonte,letra,(Vector2){x,y+deslocamento},20,1,cor);
-        x+=MeasureTextEx(fonte,letra,20,1).x+espaco;
+        {
+            float x=390.0f+(float)(pos%22)*23.0f;
+            float y=238.0f+(float)(pos/22)*24.0f;
+            float largura=MeasureTextEx(fonte,letra,20,1).x;
+            DrawTextEx(fonte,letra,(Vector2){x+(23.0f-largura)/2.0f,y+deslocamento},20,1,cor);
+        }
         pos++;
     }
     EndScissorMode();
@@ -162,14 +170,23 @@ int main(void) {
     const size_t caps[]={sizeof tema,sizeof segredo};
     const int limites[]={29,60};
     int i;
+    RenderTexture2D superficie;
     srand((unsigned int)time(NULL));
-    SetConfigFlags(FLAG_VSYNC_HINT); InitWindow(960, 680, "Jogo da Forca"); iniciar_fonte(); SetTargetFPS(60);
+    SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE); InitWindow(960, 680, "Jogo da Forca");
+    SetWindowMinSize(480,340); superficie=LoadRenderTexture(960,680);
+    if(!IsRenderTextureValid(superficie)) { CloseWindow(); return 1; }
+    iniciar_fonte(); SetTargetFPS(60);
     while(!WindowShouldClose()) {
         Tela tela_desenhada=tela;
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
+        float escala_x=(float)GetScreenWidth()/960.0f, escala_y=(float)GetScreenHeight()/680.0f;
+        escala_interface=escala_x<escala_y?escala_x:escala_y;
+        if(escala_interface<=0.0f) escala_interface=1.0f;
+        margem_x=((float)GetScreenWidth()-960.0f*escala_interface)/2.0f;
+        margem_y=((float)GetScreenHeight()-680.0f*escala_interface)/2.0f;
         BeginDrawing(); ClearBackground(fundo);
+        BeginTextureMode(superficie); ClearBackground(fundo);
         DrawText("JOGO DA FORCA", 40, 24, 24, verde);
-        DrawText("JOGO DA FORCA  /  UMA PALAVRA", 650, 30, 14, suave);
         DrawLineEx((Vector2){40,65},(Vector2){920,65},1,(Color){65,73,96,255});
         if(tela==MENU) {
             DrawText("Uma letra de", 70, 135, 48, texto); DrawText("cada vez.", 70, 190, 48, verde);
@@ -178,7 +195,7 @@ int main(void) {
             if(botao((Rectangle){70,368,240,48},"Ver ranking",painel,texto)) tela=RANKING;
             if(botao((Rectangle){70,426,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){70,484,240,48},"Historico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
-            if(botao((Rectangle){70,542,240,48},"Sair",painel,texto)) { free(historico); EndDrawing(); if(fonte_carregada) UnloadFont(fonte); CloseWindow(); return 0; }
+            if(botao((Rectangle){70,542,240,48},"Sair",painel,texto)) { free(historico); EndTextureMode(); EndDrawing(); if(fonte_carregada) UnloadFont(fonte); UnloadRenderTexture(superficie); CloseWindow(); return 0; }
             DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
             BeginMode2D((Camera2D){.offset={460,65},.zoom=1}); forca(6,6,6,0.0f); EndMode2D();
         } else if(tela==MODO) {
@@ -243,8 +260,8 @@ int main(void) {
             DrawText("Defina a palavra",60,74,34,texto);
             DrawText(TextFormat("%s, escolha o tema e a palavra.",apelidos_nome(&apelidos,nomes[1-adiv])),80,132,20,suave);
             DrawText(TextFormat("%s deve desviar o olhar.",apelidos_nome(&apelidos,nomes[adiv])),80,160,18,suave);
-            if(click && CheckCollisionPointRec(GetMousePosition(),caixas[0])) campo_ativo=0;
-            if(click && CheckCollisionPointRec(GetMousePosition(),caixas[1])) campo_ativo=1;
+            if(click && CheckCollisionPointRec(mouse_interface(),caixas[0])) campo_ativo=0;
+            if(click && CheckCollisionPointRec(mouse_interface(),caixas[1])) campo_ativo=1;
             campo(caixas[0],"Tema",tema,campo_ativo==0,0);
             campo(caixas[1],"Palavra ou frase secreta (ate 60 caracteres)",segredo,campo_ativo==1,1);
             while((cp=GetCharPressed())>0) inserir(campos[campo_ativo],caps[campo_ativo],cp,limites[campo_ativo]);
@@ -270,7 +287,7 @@ int main(void) {
             forca(jogo.erros,jogo.max_erros,etapa_anterior,animacao_boneco);
             DrawText("PALAVRA",390,205,16,suave);
             desenhar_palavra(&jogo,mostrar,ultima_letra,animacao_letra);
-            DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,305,19,verde);
+            DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,320,19,verde);
             if(tela==JOGAR) {
                 for(i=0;i<26;i++) { Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43}; char s[2]={(char)('A'+i),0}; if(botao(r,s,jogo.tentadas[i]?painel:roxo,jogo.tentadas[i]?suave:fundo)) letra='a'+i; }
                 while((cp=GetCharPressed())>0) { if(cp>='A' && cp<='Z') letra=cp; else if(cp>='a' && cp<='z') letra=cp; }
@@ -431,9 +448,14 @@ int main(void) {
             DrawRectangle(0,0,960,680,cobertura);
             transicao_restante-=GetFrameTime();
         }
+        EndTextureMode();
+        DrawTexturePro(superficie.texture,(Rectangle){0,0,960,-680},
+            (Rectangle){margem_x,margem_y,960.0f*escala_interface,680.0f*escala_interface},
+            (Vector2){0,0},0.0f,WHITE);
         EndDrawing();
     }
     free(historico);
     if(fonte_carregada) UnloadFont(fonte);
+    UnloadRenderTexture(superficie);
     CloseWindow(); return 0;
 }
