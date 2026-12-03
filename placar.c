@@ -74,21 +74,20 @@ int placar_mostrar_ranking(const char *arquivo) {
     PlacarEntrada *lista; size_t total,i;
     puts("\n=== RANKING DE PONTOS ===");
     if(!placar_listar(arquivo,&lista,&total)) return 0;
-    if(!total) puts("Ainda nao ha pontos registrados.");
+    if(!total) puts("Ainda não há pontos registrados.");
     for(i=0;i<total;i++) printf("%zu. %s - %d ponto(s)\n",i+1,lista[i].nome,lista[i].pontos);
     free(lista); return 1;
 }
 int placar_mostrar_historico(const char *arquivo) {
     FILE *f=fopen(arquivo,"r"); char linha[256]; unsigned long numero=0; int valor;
-    puts("\n=== HISTORICO DE PONTOS ===");
-    if(!f) { if(errno==ENOENT) { puts("Ainda nao ha pontos registrados."); return 1; } return 0; }
+    puts("\n=== HISTÓRICO DE PONTOS ===");
+    if(!f) { if(errno==ENOENT) { puts("Ainda não há pontos registrados."); return 1; } return 0; }
     while(fgets(linha,sizeof linha,f)) {
         if(!registro(linha,&valor)) { fclose(f); return 0; }
         printf("%lu. %s - %d ponto(s)\n",++numero,linha,valor);
     }
     if(ferror(f)) { fclose(f); return 0; }
     if(fclose(f)!=0) return 0;
-    if(!numero) puts("Ainda nao ha pontos registrados.");
+    if(!numero) puts("Ainda não há pontos registrados.");
     return 1;
 }
-

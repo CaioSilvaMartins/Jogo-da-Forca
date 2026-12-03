@@ -22,9 +22,9 @@ void historico_estatisticas(const HistoricoRegistro *registros, size_t total,
 #include <time.h>
 
 const char *historico_dificuldade(int erros) {
-    if(erros==6) return "Facil";
+    if(erros==6) return "Fácil";
     if(erros==4) return "Normal";
-    if(erros==3) return "Dificil";
+    if(erros==3) return "Difícil";
     return NULL;
 }
 int historico_agora(char data[20]) {
@@ -104,8 +104,8 @@ int historico_mostrar(const char *arquivo) {
     if(!n) puts("Nenhuma partida detalhada registrada ainda.");
     for(i=n;i>0;i--) {
         HistoricoRegistro *r=&lista[i-1];
-        if(r->modo=='S') printf("%s | Solo | %s | %s | %s | 0 pontos\n",r->data,r->jogador,historico_dificuldade(r->erros_maximos),r->resultado=='V'?"Vitoria":"Derrota");
-        else printf("%s | Dupla | %s x %s | %s | Vencedor: %s | %d pontos%s\n",r->data,r->jogador,r->adversario,historico_dificuldade(r->erros_maximos),r->vencedor,r->pontos,r->situacao=='F'?" (placar nao salvo)":"");
+        if(r->modo=='S') printf("%s | Solo | %s | %s | %s | 0 pontos\n",r->data,r->jogador,historico_dificuldade(r->erros_maximos),r->resultado=='V'?"Vitória":"Derrota");
+        else printf("%s | Dupla | %s x %s | %s | Vencedor: %s | %d pontos%s\n",r->data,r->jogador,r->adversario,historico_dificuldade(r->erros_maximos),r->vencedor,r->pontos,r->situacao=='F'?" (placar não salvo)":"");
     }
     free(lista); return 1;
 }

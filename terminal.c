@@ -48,7 +48,7 @@ int terminal_ler_texto(const char *pedido, char *destino, size_t tamanho) {
         if (!ler_linha(destino, tamanho)) return 0;
         for (i = 0; destino[i] == ' '; i++) {}
         if (destino[i] != '\0') return 1;
-        puts("A entrada nao pode ficar vazia.");
+        puts("A entrada não pode ficar vazia.");
     }
 }
 
@@ -59,24 +59,24 @@ int terminal_ler_segredo(const char *pedido, char *destino, size_t tamanho) {
     DWORD original;
     if (!_isatty(_fileno(stdin))) return terminal_ler_texto(pedido, destino, tamanho);
     if (entrada == INVALID_HANDLE_VALUE || !GetConsoleMode(entrada, &original)) {
-        fputs("Nao foi possivel ocultar a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível ocultar a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     console_secreto = entrada;
     modo_original = original;
     if (!SetConsoleCtrlHandler(restaurar_em_interrupcao, TRUE)) {
-        fputs("Nao foi possivel proteger a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível proteger a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     if (!SetConsoleMode(entrada, original & ~(ENABLE_ECHO_INPUT))) {
         SetConsoleCtrlHandler(restaurar_em_interrupcao, FALSE);
-        fputs("Nao foi possivel ocultar a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível ocultar a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     resultado = terminal_ler_texto(pedido, destino, tamanho);
     if (!SetConsoleMode(entrada, original)) {
         SetConsoleCtrlHandler(restaurar_em_interrupcao, FALSE);
-        fputs("Nao foi possivel restaurar a configuracao do console.\n", stderr);
+        fputs("Não foi possível restaurar a configuração do console.\n", stderr);
         return 0;
     }
     SetConsoleCtrlHandler(restaurar_em_interrupcao, FALSE);
@@ -88,7 +88,7 @@ int terminal_ler_segredo(const char *pedido, char *destino, size_t tamanho) {
     int sinal;
     if (!isatty(STDIN_FILENO)) return terminal_ler_texto(pedido, destino, tamanho);
     if (tcgetattr(STDIN_FILENO, &original) != 0) {
-        fputs("Nao foi possivel ocultar a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível ocultar a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     memset(&acao, 0, sizeof acao);
@@ -101,19 +101,19 @@ int terminal_ler_segredo(const char *pedido, char *destino, size_t tamanho) {
     }
     if (instalados != 3) {
         while (instalados) { instalados--; sigaction(sinais[instalados], &anteriores[instalados], NULL); }
-        fputs("Nao foi possivel proteger a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível proteger a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     oculto = original;
     oculto.c_lflag &= (tcflag_t)~(ECHO | ECHONL);
     if (tcsetattr(STDIN_FILENO, TCSANOW, &oculto) != 0) {
         for (i = 0; i < 3; i++) sigaction(sinais[i], &anteriores[i], NULL);
-        fputs("Nao foi possivel ocultar a entrada. Jogo encerrado.\n", stderr);
+        fputs("Não foi possível ocultar a entrada. Jogo encerrado.\n", stderr);
         return 0;
     }
     resultado = terminal_ler_texto(pedido, destino, tamanho);
     if (tcsetattr(STDIN_FILENO, TCSANOW, &original) != 0) {
-        fputs("Nao foi possivel restaurar a configuracao do terminal.\n", stderr);
+        fputs("Não foi possível restaurar a configuração do terminal.\n", stderr);
         resultado = 0;
     }
     sinal = sinal_recebido;
@@ -131,29 +131,29 @@ int terminal_ler_opcao(const char *pedido) {
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (!strcmp(entrada, "1")) return 1;
         if (!strcmp(entrada, "2")) return 2;
-        puts("Opcao invalida. Digite 1 ou 2.");
+        puts("Opção inválida. Digite 1 ou 2.");
     }
 }
 
 int terminal_ler_dificuldade(void) {
     char entrada[32];
     for (;;) {
-        puts("Dificuldade: 1. Facil (6 erros, 1 ponto)  2. Normal (4 erros, 3 pontos)  3. Dificil (3 erros, 7 pontos)");
+        puts("Dificuldade: 1. Fácil (6 erros, 1 ponto)  2. Normal (4 erros, 3 pontos)  3. Difícil (3 erros, 7 pontos)");
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (!strcmp(entrada, "1")) return 6;
         if (!strcmp(entrada, "2")) return 4;
         if (!strcmp(entrada, "3")) return 3;
-        puts("Opcao invalida. Digite 1, 2 ou 3.");
+        puts("Opção inválida. Digite 1, 2 ou 3.");
     }
 }
 
 int terminal_ler_menu(void) {
     char entrada[32];
     for (;;) {
-        puts("\n1. Jogar  2. Ranking  3. Historico  4. Sair");
+        puts("\n1. Jogar  2. Ranking  3. Histórico  4. Sair");
         if (!ler_linha(entrada, sizeof entrada)) return 0;
         if (strlen(entrada) == 1 && entrada[0] >= '1' && entrada[0] <= '4') return entrada[0] - '0';
-        puts("Opcao invalida. Digite 1, 2, 3 ou 4.");
+        puts("Opção inválida. Digite 1, 2, 3 ou 4.");
     }
 }
 
@@ -165,7 +165,7 @@ int terminal_ler_letra(char *letra) {
         if (entrada[0] && !entrada[1] && ((entrada[0] >= 'a' && entrada[0] <= 'z') || (entrada[0] >= 'A' && entrada[0] <= 'Z'))) {
             *letra = entrada[0]; return 1;
         }
-        puts("Digite uma unica letra de A a Z, sem acento.");
+        puts("Digite uma única letra de A a Z, sem acento.");
     }
 }
 

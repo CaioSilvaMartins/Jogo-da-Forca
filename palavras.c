@@ -53,7 +53,7 @@ static const Categoria categorias[] = {
     {"Animais", animais, QUANTIDADE(animais)},
     {"Estados e DF", estados, QUANTIDADE(estados)},
     {"Alimentos", alimentos, QUANTIDADE(alimentos)},
-    {"Profissoes", profissoes, QUANTIDADE(profissoes)},
+    {"Profissões", profissoes, QUANTIDADE(profissoes)},
     {"Esportes", esportes, QUANTIDADE(esportes)},
     {"Objetos", objetos, QUANTIDADE(objetos)}
 };
