@@ -16,6 +16,41 @@ static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
 static const char *arquivo = "placar-forca.txt";
 static Font fonte;
 static int fonte_carregada;
+static int foco=-1, itens_foco=0, total_foco=0, ativar_foco=0;
+static Rectangle posicoes_anteriores[128], posicoes_atuais[128];
+
+static void iniciar_foco(void) {
+    int sequencia=0, dx=0, dy=0;
+    if(IsKeyPressed(KEY_TAB)) sequencia=(IsKeyDown(KEY_LEFT_SHIFT)||IsKeyDown(KEY_RIGHT_SHIFT))?-1:1;
+    else if(IsKeyPressed(KEY_RIGHT)) dx=1;
+    else if(IsKeyPressed(KEY_LEFT)) dx=-1;
+    else if(IsKeyPressed(KEY_DOWN)) dy=1;
+    else if(IsKeyPressed(KEY_UP)) dy=-1;
+    if(sequencia && total_foco>0) {
+        if(foco<0 || foco>=total_foco) foco=sequencia>0?0:total_foco-1;
+        else foco=(foco+sequencia+total_foco)%total_foco;
+    } else if((dx || dy) && total_foco>0) {
+        if(foco<0 || foco>=total_foco) foco=0;
+        else {
+            Rectangle origem=posicoes_anteriores[foco];
+            float x=origem.x+origem.width/2, y=origem.y+origem.height/2, melhor=0;
+            int i, destino=-1;
+            for(i=0;i<total_foco;i++) {
+                Rectangle r=posicoes_anteriores[i];
+                float xdelta=r.x+r.width/2-x, ydelta=r.y+r.height/2-y;
+                float principal=dx?xdelta*dx:ydelta*dy;
+                float lateral=dx?ydelta:xdelta, custo;
+                if(principal<=1.0f) continue;
+                if(lateral<0) lateral=-lateral;
+                custo=principal+2.0f*lateral;
+                if(destino<0 || custo<melhor) { destino=i; melhor=custo; }
+            }
+            if(destino>=0) foco=destino;
+        }
+    }
+    ativar_foco=IsKeyPressed(KEY_ENTER)||IsKeyPressed(KEY_KP_ENTER);
+    itens_foco=0;
+}
 static float escala_interface=1.0f, margem_x=0.0f, margem_y=0.0f;
 
 static Vector2 mouse_interface(void) {
@@ -62,11 +97,22 @@ static int medir_ui(const char *s, int tamanho) {
 #define DrawText texto_ui
 #define MeasureText medir_ui
 
-static int botao(Rectangle r, const char *s, Color cor, Color tinta) {
+static int botao_com_foco(Rectangle r, const char *s, Color cor, Color tinta, Color cor_foco) {
     int hover = CheckCollisionPointRec(mouse_interface(), r);
+    int indice=itens_foco++;
+    if(indice<128) posicoes_atuais[indice]=r;
+    int clicado=hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    if(clicado) foco=indice;
     DrawRectangleRounded(r, .23f, 8, hover ? ColorBrightness(cor, .12f) : cor);
+    if(foco==indice) DrawRectangleRoundedLinesEx(r,.23f,8,3,cor_foco);
     DrawText(s, (int)(r.x + (r.width - MeasureText(s, 19))/2), (int)(r.y + (r.height - 19)/2), 19, tinta);
-    return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    return clicado || (foco==indice && ativar_foco);
+}
+
+static int botao(Rectangle r, const char *s, Color cor, Color tinta) {
+    Color destaque=(cor.r==verde.r && cor.g==verde.g && cor.b==verde.b && cor.a==verde.a)
+        ?(Color){104,65,180,255}:verde;
+    return botao_com_foco(r,s,cor,tinta,destaque);
 }
 
 static void desenhar_feedback(const char *mensagem, Color cor, float restante) {
@@ -79,7 +125,11 @@ static void desenhar_feedback(const char *mensagem, Color cor, float restante) {
     DrawText(mensagem,390,532+(int)(10.0f*(1.0f-visibilidade)),18,cor);
 }
 
-static void campo(Rectangle r, const char *titulo, const char *valor, int ativo, int secreto) {
+static int campo(Rectangle r, const char *titulo, const char *valor, int ativo, int secreto) {
+    int indice=itens_foco++;
+    if(indice<128) posicoes_atuais[indice]=r;
+    if(CheckCollisionPointRec(mouse_interface(),r) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) foco=indice;
+    if(foco==indice) ativo=1;
     DrawText(titulo, (int)r.x, (int)r.y - 24, 17, suave);
     DrawRectangleRounded(r, .18f, 6, (Color){27,30,44,255});
     DrawRectangleRoundedLinesEx(r, .18f, 6, 2, ativo ? verde : (Color){75,79,98,255});
@@ -87,6 +137,7 @@ static void campo(Rectangle r, const char *titulo, const char *valor, int ativo,
     BeginScissorMode((int)r.x + 9, (int)r.y, (int)r.width - 18, (int)r.height);
     DrawText(valor, (int)r.x + 12, (int)r.y + 14, 20, texto);
     EndScissorMode();
+    return foco==indice;
 }
 
 static void inserir(char *s, size_t cap, int cp, int max_caracteres) {
@@ -193,6 +244,7 @@ int main(void) {
         Tela tela_desenhada=tela;
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
         float escala_x=(float)GetScreenWidth()/960.0f, escala_y=(float)GetScreenHeight()/680.0f;
+        iniciar_foco();
         escala_interface=escala_x<escala_y?escala_x:escala_y;
         if(escala_interface<=0.0f) escala_interface=1.0f;
         margem_x=((float)GetScreenWidth()-960.0f*escala_interface)/2.0f;
@@ -204,7 +256,7 @@ int main(void) {
         if(tela==MENU) {
             DrawText("Uma letra de", 70, 135, 48, texto); DrawText("cada vez.", 70, 190, 48, verde);
             DrawText("Chame alguém e comece uma rodada.", 72, 267, 20, suave);
-            if(botao((Rectangle){70,310,240,48},"Jogar",verde,fundo)) { mensagem[0]=0; tela=MODO; }
+            if(botao_com_foco((Rectangle){70,310,240,48},"Jogar",verde,fundo,(Color){104,65,180,255})) { mensagem[0]=0; tela=MODO; }
             if(botao((Rectangle){70,368,240,48},"Ver ranking",painel,texto)) tela=RANKING;
             if(botao((Rectangle){70,426,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){70,484,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
@@ -214,7 +266,7 @@ int main(void) {
         } else if(tela==MODO) {
             DrawText("Como você quer jogar?",60,90,34,texto);
             DrawText("Escolha o modo para começar a rodada.",80,150,20,suave);
-            if(botao((Rectangle){80,220,360,65},"Jogar sozinho",verde,fundo)) { modo_solo=1; adiv=0; limite=0; categoria=-1; mensagem[0]=0; tela=SOLO; }
+            if(botao_com_foco((Rectangle){80,220,360,65},"Jogar sozinho",verde,fundo,(Color){104,65,180,255})) { modo_solo=1; adiv=0; limite=0; categoria=-1; mensagem[0]=0; tela=SOLO; }
             if(botao((Rectangle){500,220,360,65},"Duas pessoas",painel,texto)) { modo_solo=0; adiv=-1; limite=0; mensagem[0]=0; tela=PREPARAR; }
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) tela=MENU;
         } else if(tela==SOLO) {
@@ -233,7 +285,7 @@ int main(void) {
             if(botao((Rectangle){570,435,230,48},"Difícil: 3 erros",limite==3?roxo:painel,texto)) limite=3;
             DrawText(mensagem,80,505,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { tela=MODO; mensagem[0]=0; }
-            if(botao((Rectangle){600,550,260,48},"Iniciar desafio",verde,fundo)) {
+            if(botao_com_foco((Rectangle){600,550,260,48},"Iniciar desafio",verde,fundo,(Color){104,65,180,255})) {
                 if(!nomes[0][0]) snprintf(mensagem,sizeof mensagem,"Selecione um perfil.");
                 else if(categoria<0) snprintf(mensagem,sizeof mensagem,"Escolha uma categoria.");
                 else if(!limite) snprintf(mensagem,sizeof mensagem,"Escolha a dificuldade.");
@@ -283,11 +335,10 @@ int main(void) {
             DrawText(TextFormat("%s deve desviar o olhar.",apelidos_nome(&apelidos,nomes[adiv])),80,160,18,suave);
             if(click && CheckCollisionPointRec(mouse_interface(),caixas[0])) campo_ativo=0;
             if(click && CheckCollisionPointRec(mouse_interface(),caixas[1])) campo_ativo=1;
-            campo(caixas[0],"Tema",tema,campo_ativo==0,0);
-            campo(caixas[1],"Palavra ou frase secreta (até 60 caracteres)",segredo,campo_ativo==1,1);
+            if(campo(caixas[0],"Tema",tema,campo_ativo==0,0)) campo_ativo=0;
+            if(campo(caixas[1],"Palavra ou frase secreta (até 60 caracteres)",segredo,campo_ativo==1,1)) campo_ativo=1;
             while((cp=GetCharPressed())>0) inserir(campos[campo_ativo],caps[campo_ativo],cp,limites[campo_ativo]);
             if(IsKeyPressed(KEY_BACKSPACE)) apagar(campos[campo_ativo]);
-            if(IsKeyPressed(KEY_TAB)) campo_ativo=(campo_ativo+1)%2;
             DrawText(mensagem,80,450,18,(Color){255,160,160,255});
             if(botao((Rectangle){80,550,190,48},"Voltar",painel,texto)) { tela=CONFIGURAR; mensagem[0]=0; }
             if(botao((Rectangle){600,550,260,48},"Começar rodada",verde,fundo)) {
@@ -393,7 +444,7 @@ int main(void) {
             if(pagina>0 && botao((Rectangle){60,480,150,44},"Anterior",painel,texto)) pagina--;
             if(fim<perfis.total && botao((Rectangle){220,480,150,44},"Próxima",painel,texto)) pagina++;
             if(botao((Rectangle){60,565,190,48},"Voltar",painel,texto)) { tela=tela==PERFIS?MENU:(modo_solo?SOLO:PREPARAR); mensagem[0]=0; }
-            if(perfis_ok && apelidos_ok && botao((Rectangle){600,565,260,48},"Adicionar perfil",verde,fundo)) { origem_perfil=tela; tela=NOVO_PERFIL; nome_novo[0]=0; mensagem[0]=0; }
+            if(perfis_ok && apelidos_ok && botao_com_foco((Rectangle){600,565,260,48},"Adicionar perfil",verde,fundo,(Color){104,65,180,255})) { origem_perfil=tela; tela=NOVO_PERFIL; nome_novo[0]=0; mensagem[0]=0; }
         } else if(tela==NOVO_PERFIL) {
             DrawText("Adicionar perfil",60,85,32,texto);
             DrawText("Escolha um nome único, de até 9 bytes.",80,152,19,suave);
@@ -480,6 +531,8 @@ int main(void) {
                 } else snprintf(mensagem,sizeof mensagem,"Não foi possível excluir o perfil.");
             }
         }
+        if(tela!=tela_desenhada) { foco=-1; total_foco=0; }
+        else { total_foco=itens_foco<128?itens_foco:128; memcpy(posicoes_anteriores,posicoes_atuais,(size_t)total_foco*sizeof *posicoes_atuais); }
         if(tela!=tela_desenhada && tela==JOGAR) { animacao_letra=0.0f; animacao_boneco=0.0f; etapa_anterior=0; ultima_letra=0; tempo_feedback=0.0f; feedback[0]=0; }
         if(tela==JOGAR && tempo_feedback>0.0f) { tempo_feedback-=GetFrameTime(); if(tempo_feedback<0.0f) tempo_feedback=0.0f; }
         if(animacao_letra>0.0f) { animacao_letra-=GetFrameTime(); if(animacao_letra<0.0f) animacao_letra=0.0f; }
