@@ -1,6 +1,17 @@
 #include "historico.h"
 #include <string.h>
 
+size_t historico_filtrar_perfil(HistoricoRegistro *registros, size_t total, const char *perfil) {
+    size_t i, encontrados=0;
+    if(!perfil || !perfil[0]) return 0;
+    for(i=0;i<total;i++) {
+        HistoricoRegistro *r=&registros[i];
+        if(!strcmp(r->jogador,perfil) || (r->modo=='D' && !strcmp(r->adversario,perfil)))
+            registros[encontrados++]=*r;
+    }
+    return encontrados;
+}
+
 void historico_estatisticas(const HistoricoRegistro *registros, size_t total,
                             const char *perfil, HistoricoEstatisticas *estatisticas) {
     size_t i;

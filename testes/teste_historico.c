@@ -28,6 +28,16 @@ int main(int argc, char **argv) {
     assert(e.partidas==2 && e.vitorias==1 && e.derrotas==1 && e.solo==0 && e.dupla==2);
     historico_estatisticas(lista,total,"outro",&e);
     assert(e.partidas==0 && e.vitorias==0 && e.derrotas==0);
+    {
+        HistoricoRegistro copia[4];
+        memcpy(copia,lista,sizeof copia);
+        assert(historico_filtrar_perfil(copia,total,"ste")==2);
+        assert(!strcmp(copia[0].vencedor,"ste") && copia[1].situacao=='F');
+        memcpy(copia,lista,sizeof copia);
+        assert(historico_filtrar_perfil(copia,total,"caio")==4);
+        assert(historico_filtrar_perfil(copia,total,"outro")==0);
+        assert(historico_filtrar_perfil(NULL,0,"caio")==0);
+    }
     free(lista); lista=NULL;
     f=fopen(argv[1],"a"); assert(f); assert(fputs("incompleto",f)>=0); assert(fclose(f)==0);
     assert(!historico_listar(argv[1],&lista,&total));

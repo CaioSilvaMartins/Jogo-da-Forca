@@ -22,6 +22,7 @@ typedef struct {
 int historico_agora(char data[20]);
 int historico_registrar(const char *arquivo, const HistoricoRegistro *registro);
 int historico_listar(const char *arquivo, HistoricoRegistro **registros, size_t *total);
+size_t historico_filtrar_perfil(HistoricoRegistro *registros, size_t total, const char *perfil);
 const char *historico_dificuldade(int erros_maximos);
 int historico_mostrar(const char *arquivo);
 void historico_estatisticas(const HistoricoRegistro *registros, size_t total,
