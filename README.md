@@ -23,8 +23,10 @@ No PowerShell, execute `.\forca.exe`. O compilador precisa estar no PATH. Para c
 
 ## Testar as regras
 
+Os arquivos de teste ficam na pasta `testes/`. Para compilar e executar o teste das regras a partir da pasta do projeto:
+
 ```sh
-gcc -std=c99 -Wall -Wextra -pedantic jogo.c teste_jogo.c -o teste_jogo
+gcc -std=c99 -Wall -Wextra -pedantic -I . jogo.c testes/teste_jogo.c -o teste_jogo
 ./teste_jogo
 ```
 

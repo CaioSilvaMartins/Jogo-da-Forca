@@ -32,4 +32,3 @@ int main(int argc, char **argv) {
     assert(placar_ler(argv[3],"caio",&pontos) && pontos==2);
     return 0;
 }
-

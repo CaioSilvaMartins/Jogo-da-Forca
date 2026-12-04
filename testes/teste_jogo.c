@@ -58,4 +58,3 @@ int main(void) {
     assert(jogo_estado(&j) == VITORIA);
     return 0;
 }
-
