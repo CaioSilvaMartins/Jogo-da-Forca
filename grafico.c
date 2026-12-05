@@ -312,13 +312,18 @@ int main(void) {
         BeginMode2D(camera);
         DrawText("JOGO DA FORCA", 60, 24, 24, verde);
         if(tela==MENU) {
-            DrawText("Uma letra de", 70, 135-ajuste_y, 48, texto); DrawText("cada vez.", 70, 190-ajuste_y, 48, verde);
-            DrawText("Chame alguém e comece uma rodada.", 72, 267-ajuste_y, 20, suave);
-            if(botao_com_foco((Rectangle){margem_menu,310-ajuste_y,240,48},"Jogar",verde,fundo,(Color){104,65,180,255})) { mensagem[0]=0; tela=MODO; }
-            if(botao((Rectangle){margem_menu,368-ajuste_y,240,48},"Ver ranking",painel,texto)) tela=RANKING;
-            if(botao((Rectangle){margem_menu,426-ajuste_y,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
-            if(botao((Rectangle){margem_menu,484-ajuste_y,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
-            if(botao((Rectangle){margem_menu,542-ajuste_y,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
+            const char *inicio_titulo="Uma letra de ";
+            const int tamanho_titulo=38;
+            float titulo_y=135.0f-ajuste_y;
+            if(GetRenderHeight()>0) titulo_y+=30.0f*(float)GetScreenHeight()/((float)GetRenderHeight()*escala_interface);
+            DrawTextEx(fonte,inicio_titulo,(Vector2){70,titulo_y},tamanho_titulo,0.35f,texto);
+            DrawTextEx(fonte,"cada vez.",(Vector2){70+MeasureText(inicio_titulo,tamanho_titulo),titulo_y},tamanho_titulo,0.35f,verde);
+            DrawText("Chame alguém e comece uma rodada.",72,212-ajuste_y,20,suave);
+            if(botao_com_foco((Rectangle){margem_menu,255-ajuste_y,240,48},"Jogar",verde,fundo,(Color){104,65,180,255})) { mensagem[0]=0; tela=MODO; }
+            if(botao((Rectangle){margem_menu,313-ajuste_y,240,48},"Ver ranking",painel,texto)) tela=RANKING;
+            if(botao((Rectangle){margem_menu,371-ajuste_y,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
+            if(botao((Rectangle){margem_menu,429-ajuste_y,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
+            if(botao((Rectangle){margem_menu,487-ajuste_y,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
             DrawRectangleRounded(painel_menu,.08f,8,painel);
             EndMode2D();
             const Vector2 centro_desenho={202.5f,262.5f};
