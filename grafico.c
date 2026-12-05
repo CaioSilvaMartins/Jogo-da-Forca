@@ -5,9 +5,21 @@
 #include "palavras.h"
 #include "historico.h"
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+#ifdef _WIN32
+__declspec(dllimport) int __stdcall IsZoomed(void *janela);
+#endif
+
+static int janela_ampliada(void) {
+#ifdef _WIN32
+    if(IsZoomed(GetWindowHandle())) return 1;
+#endif
+    return IsWindowMaximized() || IsWindowFullscreen() || IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
+}
 
 typedef enum { MENU, MODO, PREPARAR, CONFIGURAR, SOLO, SEGREDO, JOGAR, RESULTADO, RANKING, HISTORICO, PERFIS, SELECIONAR, NOVO_PERFIL, GERIR_PERFIL, ESTATISTICAS, RENOMEAR_PERFIL, CONFIRMAR_EXCLUSAO } Tela;
 static const Color fundo = {21, 27, 44, 255}, painel = {36, 43, 65, 255};
@@ -177,18 +189,25 @@ static Color cor_etapa(int etapa, int etapa_anterior, float restante) {
         cor.a=(unsigned char)(255.0f*(1.0f-restante/0.25f));
     return cor;
 }
-static void forca(int erros, int max, int etapa_anterior, float restante) {
+static Vector2 ponto_boneco(float x, float y, float escala) {
+    return (Vector2){255.0f+x*escala,162.0f+y*escala};
+}
+
+static void forca(int erros, int max, int etapa_anterior, float restante, float escala_boneco) {
     int etapa=erros*6/max;
     DrawLineEx((Vector2){95,390},(Vector2){310,390},7,roxo);
     DrawLineEx((Vector2){140,390},(Vector2){140,135},7,roxo);
     DrawLineEx((Vector2){140,135},(Vector2){255,135},7,roxo);
     DrawLineEx((Vector2){255,135},(Vector2){255,162},7,roxo);
-    if(etapa>=1) DrawCircleLines(255,185,23,cor_etapa(1,etapa_anterior,restante));
-    if(etapa>=2) DrawLineEx((Vector2){255,208},(Vector2){255,282},5,cor_etapa(2,etapa_anterior,restante));
-    if(etapa>=3) DrawLineEx((Vector2){255,225},(Vector2){220,252},5,cor_etapa(3,etapa_anterior,restante));
-    if(etapa>=4) DrawLineEx((Vector2){255,225},(Vector2){290,252},5,cor_etapa(4,etapa_anterior,restante));
-    if(etapa>=5) DrawLineEx((Vector2){255,282},(Vector2){225,325},5,cor_etapa(5,etapa_anterior,restante));
-    if(etapa>=6) DrawLineEx((Vector2){255,282},(Vector2){285,325},5,cor_etapa(6,etapa_anterior,restante));
+    float espessura=5.0f*escala_boneco;
+    Vector2 ombros=ponto_boneco(0,63,escala_boneco);
+    Vector2 quadril=ponto_boneco(0,120,escala_boneco);
+    if(etapa>=1) DrawCircleLinesV(ponto_boneco(0,23,escala_boneco),23*escala_boneco,cor_etapa(1,etapa_anterior,restante));
+    if(etapa>=2) DrawLineEx(ponto_boneco(0,46,escala_boneco),quadril,espessura,cor_etapa(2,etapa_anterior,restante));
+    if(etapa>=3) DrawLineEx(ombros,ponto_boneco(-35,90,escala_boneco),espessura,cor_etapa(3,etapa_anterior,restante));
+    if(etapa>=4) DrawLineEx(ombros,ponto_boneco(35,90,escala_boneco),espessura,cor_etapa(4,etapa_anterior,restante));
+    if(etapa>=5) DrawLineEx(quadril,ponto_boneco(-30,163,escala_boneco),espessura,cor_etapa(5,etapa_anterior,restante));
+    if(etapa>=6) DrawLineEx(quadril,ponto_boneco(30,163,escala_boneco),espessura,cor_etapa(6,etapa_anterior,restante));
 }
 
 static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_letra, float restante) {
@@ -243,40 +262,75 @@ int main(void) {
     const int limites[]={29,60};
     int i;
     srand((unsigned int)time(NULL));
-    SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT|FLAG_WINDOW_HIGHDPI);
+    SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT);
     InitWindow(960, 680, "Jogo da Força");
     SetWindowMinSize(480,340);
     iniciar_fonte(); SetTargetFPS(60);
     while(!WindowShouldClose()) {
         Tela tela_desenhada=tela;
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
+        const float margem_menu=70.0f;
+        const float largura_painel=390.0f*0.85f;
+        const float altura_painel=440.0f*0.85f;
+        Rectangle painel_menu={
+            960.0f-margem_menu-largura_painel,325.0f-altura_painel/2.0f,
+            largura_painel,altura_painel
+        };
+        int menu_ampliado=tela==MENU && janela_ampliada();
+        int ajuste_y=menu_ampliado?35:0;
         float escala_x=(float)GetScreenWidth()/960.0f, escala_y=(float)GetScreenHeight()/680.0f;
         Camera2D camera={0};
         iniciar_foco();
         escala_interface=escala_x<escala_y?escala_x:escala_y;
         if(escala_interface<=0.0f) escala_interface=1.0f;
+        const float escala_menu=tela==MENU?0.9f:1.0f;
+        escala_interface*=escala_menu;
         margem_x=((float)GetScreenWidth()-960.0f*escala_interface)/2.0f;
         margem_y=((float)GetScreenHeight()-680.0f*escala_interface)/2.0f;
+        if(menu_ampliado) {
+            escala_interface=fminf(escala_interface*1.25f,
+                fminf((float)GetScreenWidth()/852.0f,(float)GetScreenHeight()/543.0f)*escala_menu);
+            margem_x=((float)GetScreenWidth()-960.0f*escala_interface)/2.0f;
+            margem_y=(float)GetScreenHeight()/2.0f-289.5f*escala_interface;
+            int largura_render=GetRenderWidth();
+            if(largura_render>0) {
+                float margem_direita=5.0f*(float)GetScreenWidth()/(float)largura_render;
+                painel_menu.x=((float)GetScreenWidth()-margem_direita-margem_x)/escala_interface-painel_menu.width;
+            }
+        }
+        if(tela==MENU && GetRenderWidth()>0) {
+            float deslocamento=100.0f*(float)GetScreenWidth()/(float)GetRenderWidth();
+            if(!menu_ampliado) deslocamento=fminf(deslocamento,margem_x+60.0f*escala_interface);
+            margem_x-=deslocamento;
+        }
         camera.offset=(Vector2){margem_x,margem_y};
         camera.zoom=escala_interface;
         BeginDrawing(); ClearBackground(fundo);
+        float linha_y=margem_y+65.0f*escala_interface;
+        DrawLineEx((Vector2){0,linha_y},(Vector2){(float)GetScreenWidth(),linha_y},
+            escala_interface,(Color){65,73,96,255});
         BeginMode2D(camera);
-        DrawText("JOGO DA FORÇA", 40, 24, 24, verde);
-        DrawLineEx((Vector2){40,65},(Vector2){920,65},1,(Color){65,73,96,255});
+        DrawText("JOGO DA FORCA", 60, 24, 24, verde);
         if(tela==MENU) {
-            DrawText("Uma letra de", 70, 135, 48, texto); DrawText("cada vez.", 70, 190, 48, verde);
-            DrawText("Chame alguém e comece uma rodada.", 72, 267, 20, suave);
-            if(botao_com_foco((Rectangle){70,310,240,48},"Jogar",verde,fundo,(Color){104,65,180,255})) { mensagem[0]=0; tela=MODO; }
-            if(botao((Rectangle){70,368,240,48},"Ver ranking",painel,texto)) tela=RANKING;
-            if(botao((Rectangle){70,426,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
-            if(botao((Rectangle){70,484,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
-            if(botao((Rectangle){70,542,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
-            DrawRectangleRounded((Rectangle){470,105,390,440},.08f,8,painel);
+            DrawText("Uma letra de", 70, 135-ajuste_y, 48, texto); DrawText("cada vez.", 70, 190-ajuste_y, 48, verde);
+            DrawText("Chame alguém e comece uma rodada.", 72, 267-ajuste_y, 20, suave);
+            if(botao_com_foco((Rectangle){margem_menu,310-ajuste_y,240,48},"Jogar",verde,fundo,(Color){104,65,180,255})) { mensagem[0]=0; tela=MODO; }
+            if(botao((Rectangle){margem_menu,368-ajuste_y,240,48},"Ver ranking",painel,texto)) tela=RANKING;
+            if(botao((Rectangle){margem_menu,426-ajuste_y,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
+            if(botao((Rectangle){margem_menu,484-ajuste_y,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
+            if(botao((Rectangle){margem_menu,542-ajuste_y,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
+            DrawRectangleRounded(painel_menu,.08f,8,painel);
             EndMode2D();
-            camera.offset=(Vector2){margem_x+460*escala_interface,margem_y+65*escala_interface};
+            const Vector2 centro_desenho={202.5f,262.5f};
+            camera.target=centro_desenho;
+            camera.offset=(Vector2){
+                margem_x+(painel_menu.x+painel_menu.width/2)*escala_interface,
+                margem_y+(painel_menu.y+painel_menu.height/2)*escala_interface
+            };
             BeginMode2D(camera);
-            forca(6,6,6,0.0f);
+            forca(6,6,6,0.0f,0.9f);
             EndMode2D();
+            camera.target=(Vector2){0,0};
             camera.offset=(Vector2){margem_x,margem_y};
             BeginMode2D(camera);
         } else if(tela==MODO) {
@@ -372,7 +426,7 @@ int main(void) {
             DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
             if(modo_solo) DrawText("Modo solo - não soma pontos",390,155,19,roxo);
             else DrawText(TextFormat("%s %d  x  %d %s",apelidos_nome(&apelidos,nomes[0]),pontos[0],pontos[1],apelidos_nome(&apelidos,nomes[1])),390,155,19,roxo);
-            forca(jogo.erros,jogo.max_erros,etapa_anterior,animacao_boneco);
+            forca(jogo.erros,jogo.max_erros,etapa_anterior,animacao_boneco,1.0f);
             DrawText("PALAVRA",390,205,16,suave);
             desenhar_palavra(&jogo,mostrar,ultima_letra,animacao_letra);
             DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,320,19,verde);
