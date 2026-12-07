@@ -275,7 +275,7 @@ int main(void) {
     const char *arquivo_apelidos="apelidos-forca.txt";
     int perfis_ok=perfis_carregar(&perfis,arquivo_perfis), selecao_jogador=0, pagina=0;
     int apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos);
-    int modo_solo=0, categoria=-1;
+    int modo_solo=0, categoria=-1, mostrar_segredo=0;
     int historico_ok=1, historico_salvo=1;
     HistoricoRegistro *historico=NULL;
     size_t historico_total=0, historico_pagina=0;
@@ -441,17 +441,18 @@ int main(void) {
             if(botao((Rectangle){600,550,260,48},"Continuar",verde,fundo)) {
                 if(adiv<0) snprintf(mensagem,sizeof mensagem,"Escolha quem vai adivinhar.");
                 else if(!limite) snprintf(mensagem,sizeof mensagem,"Escolha a dificuldade.");
-                else { mensagem[0]=0; campo_ativo=0; tela=SEGREDO; }
+                else { mensagem[0]=0; campo_ativo=0; mostrar_segredo=0; tela=SEGREDO; }
             }
         } else if(tela==SEGREDO) {
-            Rectangle caixas[]={{80,220,780,52},{80,330,780,52}};
+            Rectangle caixas[]={{80,220,780,52},{80,330,600,52}};
             DrawText("Defina a palavra",60,74,34,texto);
             DrawText(TextFormat("%s, escolha o tema e a palavra.",apelidos_nome(&apelidos,nomes[1-adiv])),80,132,20,suave);
             DrawText(TextFormat("%s deve desviar o olhar.",apelidos_nome(&apelidos,nomes[adiv])),80,160,18,suave);
             if(click && CheckCollisionPointRec(mouse_interface(),caixas[0])) campo_ativo=0;
             if(click && CheckCollisionPointRec(mouse_interface(),caixas[1])) campo_ativo=1;
             if(campo(caixas[0],"Tema",tema,campo_ativo==0,0)) campo_ativo=0;
-            if(campo(caixas[1],"Palavra ou frase secreta (até 60 caracteres)",segredo,campo_ativo==1,1)) campo_ativo=1;
+            if(campo(caixas[1],"Palavra ou frase secreta (até 60 caracteres)",segredo,campo_ativo==1,!mostrar_segredo)) campo_ativo=1;
+            if(botao((Rectangle){700,330,160,52},mostrar_segredo?"Ocultar":"Mostrar",painel,texto)) mostrar_segredo=!mostrar_segredo;
             while((cp=GetCharPressed())>0) inserir(campos[campo_ativo],caps[campo_ativo],cp,limites[campo_ativo]);
             if(IsKeyPressed(KEY_BACKSPACE)) apagar(campos[campo_ativo]);
             DrawText(mensagem,80,450,18,(Color){255,160,160,255});
@@ -463,19 +464,18 @@ int main(void) {
             }
         } else if(tela==JOGAR || tela==RESULTADO) {
             int letra=0;
-            const char *mostrar = tela==RESULTADO ? jogo.palavra : jogo.revelada;
             DrawRectangleRounded((Rectangle){40,80,300,465},.06f,8,painel);
             DrawRectangleRounded((Rectangle){360,80,560,485},.04f,8,(Color){27,34,51,255});
-            DrawText("RODADA ATUAL",72,98,15,suave);
-            DrawText(TextFormat("%s adivinha",apelidos_nome(&apelidos,nomes[adiv])),390,85,26,texto);
-            DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
-            if(modo_solo) DrawText("Modo solo - não soma pontos",390,155,19,roxo);
-            else DrawText(TextFormat("%s %d  x  %d %s",apelidos_nome(&apelidos,nomes[0]),pontos[0],pontos[1],apelidos_nome(&apelidos,nomes[1])),390,155,19,roxo);
             forca(jogo.erros,jogo.max_erros,etapa_anterior,animacao_boneco,1.0f);
-            DrawText("PALAVRA",390,205,16,suave);
-            desenhar_palavra(&jogo,mostrar,ultima_letra,animacao_letra);
-            DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,320,19,verde);
             if(tela==JOGAR) {
+                DrawText("RODADA ATUAL",72,98,15,suave);
+                DrawText(TextFormat("%s adivinha",apelidos_nome(&apelidos,nomes[adiv])),390,85,26,texto);
+                DrawText(TextFormat("Tema: %s",tema),390,126,19,suave);
+                if(modo_solo) DrawText("Modo solo - não soma pontos",390,155,19,roxo);
+                else DrawText(TextFormat("%s %d  x  %d %s",apelidos_nome(&apelidos,nomes[0]),pontos[0],pontos[1],apelidos_nome(&apelidos,nomes[1])),390,155,19,roxo);
+                DrawText("PALAVRA",390,205,16,suave);
+                desenhar_palavra(&jogo,jogo.revelada,ultima_letra,animacao_letra);
+                DrawText(TextFormat("Erros restantes: %d",jogo.max_erros-jogo.erros),390,320,19,verde);
                 for(i=0;i<26;i++) {
                     Rectangle r={(float)(390+(i%9)*56),(float)(355+(i/9)*52),48,43};
                     char s[2]={(char)('A'+i),0};
@@ -522,9 +522,14 @@ int main(void) {
                     tela=RESULTADO;
                 }
             } else {
-                DrawText(mensagem,390,355,26,verde);
+                DrawText("FIM DA RODADA",72,98,15,suave);
+                DrawText(mensagem,390,115,30,verde);
+                DrawText("PALAVRA",390,205,16,suave);
+                desenhar_palavra(&jogo,jogo.palavra,ultima_letra,animacao_letra);
+                DrawText(TextFormat("Tema: %s",tema),390,320,18,suave);
+                DrawText(TextFormat("Dificuldade: %s  |  Erros: %d de %d",historico_dificuldade(jogo.max_erros),jogo.erros,jogo.max_erros),390,350,18,suave);
                 if(modo_solo) DrawText("Esta rodada não altera o placar.",390,400,18,suave);
-                else if(salvo) DrawText(TextFormat("+%d ponto(s)",jogo_pontos_por_dificuldade(jogo.max_erros)),390,400,18,suave);
+                else if(salvo) DrawText(TextFormat("+%d ponto(s)",jogo_pontos_por_dificuldade(jogo.max_erros)),390,395,24,verde);
                 if(!salvo) DrawText("Não foi possível salvar o placar.",390,525,17,(Color){255,160,160,255});
                 if(!historico_salvo) DrawText("Não foi possível salvar o histórico.",390,548,17,(Color){255,160,160,255});
                 if(botao((Rectangle){390,455,230,48},"Próxima rodada",verde,fundo)) { tela=modo_solo?SOLO:CONFIGURAR; if(!modo_solo) adiv=1-adiv; tema[0]=0; campo_ativo=0; mensagem[0]=0; }
