@@ -4,6 +4,7 @@
 #include "perfis.h"
 #include "palavras.h"
 #include "historico.h"
+#include "navegacao.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
@@ -42,23 +43,7 @@ static void iniciar_foco(void) {
         if(foco<0 || foco>=total_foco) foco=sequencia>0?0:total_foco-1;
         else foco=(foco+sequencia+total_foco)%total_foco;
     } else if((dx || dy) && total_foco>0) {
-        if(foco<0 || foco>=total_foco) foco=0;
-        else {
-            Rectangle origem=posicoes_anteriores[foco];
-            float x=origem.x+origem.width/2, y=origem.y+origem.height/2, melhor=0;
-            int i, destino=-1;
-            for(i=0;i<total_foco;i++) {
-                Rectangle r=posicoes_anteriores[i];
-                float xdelta=r.x+r.width/2-x, ydelta=r.y+r.height/2-y;
-                float principal=dx?xdelta*dx:ydelta*dy;
-                float lateral=dx?ydelta:xdelta, custo;
-                if(principal<=1.0f) continue;
-                if(lateral<0) lateral=-lateral;
-                custo=principal+2.0f*lateral;
-                if(destino<0 || custo<melhor) { destino=i; melhor=custo; }
-            }
-            if(destino>=0) foco=destino;
-        }
+        foco=proximo_foco(posicoes_anteriores,total_foco,foco,dx,dy);
     }
     ativar_foco=IsKeyPressed(KEY_ENTER)||IsKeyPressed(KEY_KP_ENTER);
     itens_foco=0;
@@ -101,11 +86,14 @@ static void iniciar_fonte(void) {
     if (FileExists("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) caminho = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
     else if (FileExists("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf")) caminho = "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf";
 #endif
-    fonte = GetFontDefault();
+    fonte=GetFontDefault();
     for (i=0; i<224; i++) codigos[i]=i+32;
-    if (caminho) {
-        Font carregada=LoadFontEx(caminho, 144, codigos, 224);
-        if (IsFontValid(carregada)) { fonte=carregada; fonte_carregada=1; SetTextureFilter(fonte.texture,TEXTURE_FILTER_BILINEAR); }
+    if(caminho) {
+        Font carregada=LoadFontEx(caminho,48,codigos,224);
+        if(IsFontValid(carregada)) {
+            fonte=carregada; fonte_carregada=1;
+            SetTextureFilter(fonte.texture,TEXTURE_FILTER_BILINEAR);
+        }
     }
 }
 static void texto_ui(const char *s, int x, int y, int tamanho, Color cor) {
@@ -262,7 +250,7 @@ int main(void) {
     const int limites[]={29,60};
     int i;
     srand((unsigned int)time(NULL));
-    SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT);
+    SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT|FLAG_WINDOW_HIGHDPI);
     InitWindow(960, 680, "Jogo da Força");
     SetWindowMinSize(480,340);
     iniciar_fonte(); SetTargetFPS(60);
@@ -302,6 +290,13 @@ int main(void) {
             float deslocamento=100.0f*(float)GetScreenWidth()/(float)GetRenderWidth();
             if(!menu_ampliado) deslocamento=fminf(deslocamento,margem_x+60.0f*escala_interface);
             margem_x-=deslocamento;
+        }
+        /* Alinha a origem da interface aos pixels reais do framebuffer. */
+        if(GetScreenWidth()>0 && GetScreenHeight()>0 && GetRenderWidth()>0 && GetRenderHeight()>0) {
+            float pixels_x=(float)GetRenderWidth()/(float)GetScreenWidth();
+            float pixels_y=(float)GetRenderHeight()/(float)GetScreenHeight();
+            margem_x=roundf(margem_x*pixels_x)/pixels_x;
+            margem_y=roundf(margem_y*pixels_y)/pixels_y;
         }
         camera.offset=(Vector2){margem_x,margem_y};
         camera.zoom=escala_interface;
