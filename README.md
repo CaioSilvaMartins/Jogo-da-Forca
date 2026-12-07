@@ -40,7 +40,7 @@ A versao grafica usa [raylib 6.2](https://github.com/raysan5/raylib/releases/tag
 
 ```powershell
 $ray = 'C:\caminho\para\raylib-6.2_win64_mingw-w64'
-gcc -std=c99 -Wall -Wextra -pedantic -I "$ray\include" grafico.c jogo.c placar.c perfis.c palavras.c historico.c -L "$ray\lib" -lraylib -lopengl32 -lgdi32 -lwinmm -mwindows -o forca-grafica.exe
+gcc -std=c99 -Wall -Wextra -pedantic -I "$ray\include" grafico.c audio.c sorteio.c desenho.c entrada_texto.c jogo.c placar.c perfis.c palavras.c historico.c -L "$ray\lib" -lraylib -lopengl32 -lgdi32 -lwinmm -mwindows -o forca-grafica.exe
 .\forca-grafica.exe
 ```
 
