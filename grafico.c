@@ -29,6 +29,48 @@ static const Color texto = {238, 241, 250, 255}, suave = {174, 184, 202, 255};
 static const char *arquivo = "placar-forca.txt";
 static Font fonte;
 static int fonte_carregada;
+enum { SOM_ACERTO, SOM_ERRO, SOM_VITORIA, SOM_DERROTA, SONS_TOTAL };
+static Sound sons[SONS_TOTAL];
+static int audio_pronto=0, sons_disponiveis=0, sons_ativos=1;
+
+static Sound criar_som(float inicio, float fim, float duracao) {
+    const unsigned int taxa=22050;
+    unsigned int total=(unsigned int)(taxa*duracao), i;
+    short *amostras=malloc(total*sizeof *amostras);
+    Sound som={0}; Wave onda={0}; float fase=0.0f;
+    if(!amostras) return som;
+    for(i=0;i<total;i++) {
+        float progresso=(float)i/(float)total;
+        float envelope=fminf(1.0f,progresso/0.06f)*fminf(1.0f,(1.0f-progresso)/0.25f);
+        float frequencia=inicio+(fim-inicio)*progresso;
+        fase+=6.28318530718f*frequencia/(float)taxa;
+        amostras[i]=(short)(sinf(fase)*envelope*7000.0f);
+    }
+    onda.frameCount=total; onda.sampleRate=taxa; onda.sampleSize=16; onda.channels=1; onda.data=amostras;
+    som=LoadSoundFromWave(onda); free(amostras);
+    return som;
+}
+static void iniciar_sons(void) {
+    int i;
+    InitAudioDevice();
+    if(!IsAudioDeviceReady()) return;
+    audio_pronto=1;
+    sons[SOM_ACERTO]=criar_som(520,700,0.14f);
+    sons[SOM_ERRO]=criar_som(310,190,0.18f);
+    sons[SOM_VITORIA]=criar_som(460,920,0.38f);
+    sons[SOM_DERROTA]=criar_som(380,140,0.38f);
+    sons_disponiveis=1;
+    for(i=0;i<SONS_TOTAL;i++) if(!IsSoundValid(sons[i])) { sons_disponiveis=0; sons_ativos=0; break; }
+}
+static void tocar_som(int indice) {
+    if(audio_pronto && sons_ativos && IsSoundValid(sons[indice])) PlaySound(sons[indice]);
+}
+static void encerrar_sons(void) {
+    int i;
+    if(!audio_pronto) return;
+    for(i=0;i<SONS_TOTAL;i++) if(IsSoundValid(sons[i])) UnloadSound(sons[i]);
+    CloseAudioDevice();
+}
 static int foco=-1, itens_foco=0, total_foco=0, ativar_foco=0;
 static Rectangle posicoes_anteriores[128], posicoes_atuais[128];
 
@@ -253,7 +295,7 @@ int main(void) {
     SetConfigFlags(FLAG_VSYNC_HINT|FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT|FLAG_WINDOW_HIGHDPI);
     InitWindow(960, 680, "Jogo da Força");
     SetWindowMinSize(480,340);
-    iniciar_fonte(); SetTargetFPS(60);
+    iniciar_fonte(); iniciar_sons(); SetTargetFPS(60);
     while(!WindowShouldClose()) {
         Tela tela_desenhada=tela;
         int click=IsMouseButtonPressed(MOUSE_BUTTON_LEFT), cp;
@@ -319,6 +361,9 @@ int main(void) {
             if(botao((Rectangle){margem_menu,371-ajuste_y,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){margem_menu,429-ajuste_y,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
             if(botao((Rectangle){margem_menu,487-ajuste_y,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
+            if(sons_disponiveis) {
+                if(botao((Rectangle){margem_menu,545-ajuste_y,240,44},sons_ativos?"Sons: ligados":"Sons: desligados",painel,texto)) sons_ativos=!sons_ativos;
+            } else DrawText("Áudio indisponível",(int)margem_menu,558-ajuste_y,17,suave);
             DrawRectangleRounded(painel_menu,.08f,8,painel);
             EndMode2D();
             const Vector2 centro_desenho={202.5f,262.5f};
@@ -450,6 +495,10 @@ int main(void) {
                     else if(r==REPETIDA) { snprintf(feedback,sizeof feedback,"Você já tentou a letra %c.",maiuscula); cor_feedback=suave; tempo_feedback=2.5f; }
                     if(r==ACERTOU) { ultima_letra=(char)(letra>='A' && letra<='Z'?letra+('a'-'A'):letra); animacao_letra=0.25f; }
                     if(r==ERROU) { etapa_anterior=erros_antes*6/jogo.max_erros; animacao_boneco=0.25f; }
+                    if(jogo_estado(&jogo)==EM_ANDAMENTO) {
+                        if(r==ACERTOU) tocar_som(SOM_ACERTO);
+                        else if(r==ERROU) tocar_som(SOM_ERRO);
+                    }
                 }
                 DrawText("+ Acerto    - Erro",390,508,14,suave);
                 if(tempo_feedback>0.0f) desenhar_feedback(feedback,cor_feedback,tempo_feedback);
@@ -457,6 +506,7 @@ int main(void) {
                 if(jogo_estado(&jogo)!=EM_ANDAMENTO) {
                     HistoricoRegistro registro={0};
                     int adivinhou=jogo_estado(&jogo)==VITORIA;
+                    tocar_som(adivinhou?SOM_VITORIA:SOM_DERROTA);
                     if(modo_solo) {
                         salvo=1;
                         if(adivinhou) snprintf(mensagem,sizeof mensagem,"%s venceu!",apelidos_nome(&apelidos,nomes[0]));
@@ -618,6 +668,7 @@ int main(void) {
         EndDrawing();
     }
     free(historico);
+    encerrar_sons();
     if(fonte_carregada) UnloadFont(fonte);
     CloseWindow(); return 0;
 }
