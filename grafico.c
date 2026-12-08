@@ -61,10 +61,11 @@ static void desenhar_palavra(const Jogo *jogo, const char *mostrar, char ultima_
             deslocamento=4.0f*t;
         }
         {
-            float x=390.0f+(float)(pos%22)*23.0f;
+            const float largura_celula=19.0f;
+            float x=390.0f+(float)(pos%22)*largura_celula;
             float y=238.0f+(float)(pos/22)*24.0f;
             float largura=MeasureTextEx(interface_fonte(),letra,20,1).x;
-            DrawTextEx(interface_fonte(),letra,(Vector2){x+(23.0f-largura)/2.0f,y+deslocamento},20,1,cor);
+            DrawTextEx(interface_fonte(),letra,(Vector2){x+(largura_celula-largura)/2.0f,y+deslocamento},20,1,cor);
         }
         pos++;
     }
@@ -165,10 +166,10 @@ int main(void) {
             if(botao((Rectangle){margem_menu,313-ajuste_y,240,48},"Ver ranking",painel,texto)) tela=RANKING;
             if(botao((Rectangle){margem_menu,371-ajuste_y,240,48},"Perfis",painel,texto)) { perfis_ok=perfis_carregar(&perfis,arquivo_perfis); apelidos_ok=apelidos_carregar(&apelidos,arquivo_apelidos); pagina=0; mensagem[0]=0; tela=PERFIS; }
             if(botao((Rectangle){margem_menu,429-ajuste_y,240,48},"Histórico",painel,texto)) { free(historico); historico=NULL; historico_pagina=0; historico_por_perfil=0; historico_ok=historico_listar("historico-forca.txt",&historico,&historico_total); tela=HISTORICO; }
-            if(botao((Rectangle){margem_menu,487-ajuste_y,240,48},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
             if(sons_estao_disponiveis()) {
-                if(botao((Rectangle){margem_menu,545-ajuste_y,240,44},sons_estao_ativos()?"Sons: ligados":"Sons: desligados",painel,texto)) alternar_sons();
-            } else DrawText("Áudio indisponível",(int)margem_menu,558-ajuste_y,17,suave);
+                if(botao((Rectangle){margem_menu,487-ajuste_y,240,48},sons_estao_ativos()?"Sons: ligados":"Sons: desligados",painel,texto)) alternar_sons();
+            } else DrawText("Áudio indisponível",(int)margem_menu,500-ajuste_y,17,suave);
+            if(botao((Rectangle){margem_menu,545-ajuste_y,240,44},"Sair",painel,texto)) { EndMode2D(); EndDrawing(); break; }
             DrawRectangleRounded(painel_menu,.08f,8,painel);
             EndMode2D();
             const Vector2 centro_desenho={202.5f,262.5f};
